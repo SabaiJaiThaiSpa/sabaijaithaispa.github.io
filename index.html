@@ -182,9 +182,6 @@ textarea{min-height:80px;resize:vertical}
         </div>
       </div>
       <p class="hint">本店服務只限 18 歲或以上人士。</p>
-      <label for="pr">力度</label><select id="pr"><option>適中</option><option>輕力</option><option>大力</option></select>
-      <label for="nt">備註（選填）</label>
-      <textarea id="nt" placeholder="例：肩膊及腰部較繃緊、首次光臨"></textarea>
     </form>
     <div class="terms">
       <b>按摩須知</b>
@@ -222,6 +219,9 @@ textarea{min-height:80px;resize:vertical}
 .pid b{font-size:20px;letter-spacing:.04em}
 .qrbox .btn{margin-top:14px}
 .fps{font-size:15px;color:var(--soft);margin:12px 0 0}
+.policy{margin:0 0 22px;padding:14px 18px;border-radius:14px;background:#3b2a20;color:#f6ecdc;font-size:16px;line-height:1.7}
+.policy p{margin:0}
+.policy b{color:#f0c97a}
 .remark{margin-top:22px;border:2px solid #c9822f;border-radius:14px;padding:16px;background:light-dark(#fff8ec,#33261a)}
 .remark h3{font-size:17px;color:light-dark(#a3601c,#f0b46a)}
 .remark p{margin:6px 0 0;font-size:15px}
@@ -232,6 +232,10 @@ textarea{min-height:80px;resize:vertical}
   <section class="card hidden" data-step="5">
     <h2>繳付訂金確認預約</h2>
     <p class="lead">繳付訂金後，預約時段方會正式為您保留。</p>
+    <div class="policy">
+      <p>📅 如需改期，請於 <b>24 小時前</b>以 WhatsApp 通知。</p>
+      <p>💰 訂金一經繳付，<b>恕不退還</b>。</p>
+    </div>
     <div class="pay">
       <div class="sum">
         <dl id="sum"></dl>
@@ -493,7 +497,7 @@ $("#n4").addEventListener("click",async()=>{
   if(!$("#agree").checked){$("#e4").textContent="請先細閱並同意按摩須知";$("#agree").focus();return}
   $("#e4").textContent="";
   if(!API){go(5);return}
-  const body={action:"hold",n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:$("#pr").value,note:$("#nt").value.trim(),email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
+  const body={action:"hold",n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:"",note:"",email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
   const sig=JSON.stringify(body);
   if(S.bid&&S.bidSig===sig){go(5);return}
   const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="正在為您保留時段…";
@@ -537,7 +541,7 @@ function renderPay(){
   const rows=[["服務",svcText()],["日期",fmtDate(S.day)],["時間",`${S.time} – ${endTime()}`],["人數",S.n===2?"二人同行":"單人"],["總價",money(totPrice())],["稱呼",$("#nm").value.trim()],["電話",$("#ph").value.trim()]];
   $("#sum").innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   $("#depAmt").textContent=money(depAmt());
-  $("#depNote").textContent=`${S.n===2?"每位 "+money(CONFIG.depositPerPerson)+"，":""}餘款 ${money(totPrice()-depAmt())} 於到店時支付。${API?`時段已為您保留，請於 ${CONFIG.holdHours} 小時內繳付訂金，否則預約將自動取消。`:""}如需改期，請於 24 小時前以 WhatsApp 通知。`;
+  $("#depNote").textContent=`${S.n===2?"每位 "+money(CONFIG.depositPerPerson)+"，":""}餘款 ${money(totPrice()-depAmt())} 於到店時支付。${API?`時段已為您保留，請於 ${CONFIG.holdHours} 小時內繳付訂金，否則預約將自動取消。`:""}`;
   renderPm();
   const sug=suggestRef();if(!$("#ref").value.trim()||$("#ref").value===lastSuggest){$("#ref").value=sug}lastSuggest=sug;
 }
@@ -557,7 +561,7 @@ $("#n5").addEventListener("click",async()=>{
 });
 
 /* 6 WhatsApp */
-function buildMsg(){const nt=$("#nt").value.trim();
+function buildMsg(){
   return ["想確認預約：","",
     S.bid?`🔖 預約編號：${S.bid}`:null,
     `👤 稱呼：${$("#nm").value.trim()}${S.n===2?" ＋ "+$("#nmB").value.trim()+"（二人同行）":""}`,
@@ -565,8 +569,7 @@ function buildMsg(){const nt=$("#nt").value.trim();
     `📅 日期：${fmtDate(S.day)}`,
     `⏰ 時間：${S.time} – ${endTime()}`,
     `💵 總價：${money(totPrice())}`,
-    `💪 力度：${$("#pr").value}`,
-    nt?`📝 備註：${nt}`:null,"",
+    "",
     `💰 已付訂金：${money(depAmt())}（${CONFIG.payments[pmSel].label}）`,
     `🧾 付款備註：${$("#ref").value.trim()}`,
     "📎 付款截圖跟住傳上","",
