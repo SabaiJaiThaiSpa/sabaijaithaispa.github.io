@@ -278,11 +278,11 @@ footer a{color:#e9dcc6}
 const CONFIG = {
   api: "https://script.google.com/macros/s/AKfycbwFH1fu24OCKSc5Kbdgp8_rX-1Cl-le3fjlGmMGEOisImxq8_reaNcOBMdDiebxZhEk/exec",                                 // ← Google 後台網址（部署之後填）；留空 = 示範模式
   whatsapp: "85246458586",
-  // 付款方法：link = 付款連結（會自動整 QR code）；qrImage = 你自己張 QR code 圖（data:image 或者留空）；id = 帳號／識別碼
+  // 付款方法：link = 付款掣連結；qrText = QR code 內容；id = 帳號／識別碼
   payments: [
-    {key:"payme",  label:"PayMe",  link:"https://payme.hsbc/sabaijai", qrImage:"", id:"", note:"用 PayMe 掃 QR code，或者撳掣直接開 PayMe"},  // ← 換成真 PayMe 連結
-    {key:"fps",    label:"FPS", link:"", qrImage:"", id:"FPS ID 待填", idLabel:"FPS 識別碼", name:"Sabai Jai Thai Spa", note:"用網上銀行掃 QR code，或者輸入 FPS 識別碼轉數"},  // ← 填 FPS ID／QR
-    {key:"alipay", label:"Alipay",  link:"", qrImage:"", id:"", note:"用 AlipayHK 掃 QR code 付款"}  // ← 填 Alipay 收款碼
+    {key:"payme",  label:"PayMe",  link:"https://payme.hsbc/sabaijaithaispa", qrText:"https://qr.payme.hsbc.com.hk/1/UygeE827Jx3DPGevWuiwNS", id:"", note:"用 PayMe 掃 PayCode，或者撳掣直接開 PayMe"},
+    {key:"fps",    label:"FPS", link:"", qrText:"00020101021126360012hk.com.hkicl010301202091273243825204000053033445802HK5902NA6002HK6304483C", id:"127324382", idLabel:"FPS 識別碼", name:"Chu W*** M**", note:"用網上銀行／錢包掃 QR code，或者輸入 FPS 識別碼轉數"},
+    {key:"alipay", label:"Alipay",  link:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", qrText:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", linkLabel:"開啟 AlipayHK", id:"", note:"用 AlipayHK 掃 QR code 付款"}
   ],
   depositPerPerson: 100,                   // 每位訂金
   // 以下喺有後台時會由後台設定覆蓋
@@ -483,14 +483,13 @@ function renderPm(){
   const m=CONFIG.payments[pmSel];
   $("#pm").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===pmSel));
   const q=$("#qr");q.innerHTML="";
-  if(m.qrImage){const im=new Image();im.src=m.qrImage;im.alt=m.label+" QR code";q.appendChild(im)}
-  else if(m.link&&window.QRCode){new QRCode(q,{text:m.link,width:380,height:380,colorDark:"#3b2a20",colorLight:"#ffffff"})}
-  else if(m.link){q.textContent="QR code 載入唔到，請撳下面個掣"}
-  else{q.textContent=m.id?"":`${m.label} QR code 稍後提供`}
-  q.classList.toggle("hidden",!m.qrImage&&!m.link&&!!m.id);
+  const qt=m.qrText||m.link;
+  if(qt&&window.QRCode){new QRCode(q,{text:qt,width:380,height:380,colorDark:"#3b2a20",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}
+  else if(qt){q.textContent="QR code 載入唔到，請用下面嘅掣或者號碼付款"}
+  q.classList.toggle("hidden",!qt);
   $("#pid").classList.toggle("hidden",!m.id);
   $("#pid").innerHTML=m.id?`${esc(m.idLabel||"帳號")}：<br><b>${esc(m.id)}</b>${m.name?`<br>${esc(m.name)}`:""}`:"";
-  $("#pacts").innerHTML=(m.link?`<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener">開啟 ${esc(m.label)}</a>`:"")+(m.id?` <button type="button" class="btn" id="cpId">複製 ${esc(m.idLabel||"帳號")}</button>`:"");
+  $("#pacts").innerHTML=(m.link?`<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkLabel||"開啟 "+m.label)}</a>`:"")+(m.id?` <button type="button" class="btn" id="cpId">複製 ${esc(m.idLabel||"帳號")}</button>`:"");
   $("#fps").textContent=m.note||"";
   const c=$("#cpId");if(c)c.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(m.id);c.textContent="已複製 ✓"}catch(e){c.textContent="請長按號碼複製"}});
 }
