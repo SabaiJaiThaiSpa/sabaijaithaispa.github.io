@@ -153,6 +153,12 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 textarea{min-height:80px;resize:vertical}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 14px}
+.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+.terms{margin:18px 0 0;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:14px}
+.terms ol{margin:8px 0 10px;padding-inline-start:20px;color:var(--soft)}
+.terms li{margin:3px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:#3b2a20}
 .warn{background:var(--sand);border-radius:10px;padding:12px 14px;font-size:14px;margin:16px 0 0;color:var(--soft)}
 </style>
   <!-- 4 資料 -->
@@ -164,11 +170,33 @@ textarea{min-height:80px;resize:vertical}
         <div><label for="nm">稱呼</label><input id="nm" autocomplete="name" placeholder="例：Jane / 陳小姐"></div>
         <div><label for="ph">電話（WhatsApp）</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：9123 4567（外地號碼請加 +國碼）"></div>
       </div>
-      <div class="hidden" id="nmBwrap"><label for="nmB">客B 稱呼</label><input id="nmB" placeholder="例：Amy"></div>
+      <label for="em">電郵（選填）</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="例：jane@example.com">
+      <div class="row2">
+        <div><label for="sx">性別</label><select id="sx"><option value="">請選擇</option><option>女</option><option>男</option></select></div>
+        <div><label for="ag">年齡組別</label><select id="ag"><option value="">請選擇</option><option>18–25 歲</option><option>26–35 歲</option><option>36–45 歲</option><option>46–55 歲</option><option>56–65 歲</option><option>65 歲以上</option></select></div>
+      </div>
+      <div class="hidden" id="nmBwrap"><label for="nmB">客B 稱呼</label><input id="nmB" placeholder="例：Amy">
+        <div class="row2">
+          <div><label for="sxB">客B 性別</label><select id="sxB"><option value="">請選擇</option><option>女</option><option>男</option></select></div>
+          <div><label for="agB">客B 年齡組別</label><select id="agB"><option value="">請選擇</option><option>18–25 歲</option><option>26–35 歲</option><option>36–45 歲</option><option>46–55 歲</option><option>56–65 歲</option><option>65 歲以上</option></select></div>
+        </div>
+      </div>
+      <p class="hint">本店服務只限 18 歲或以上人士。</p>
       <label for="pr">力度</label><select id="pr"><option>適中</option><option>輕力</option><option>大力</option></select>
       <label for="nt">備註（選填）</label>
       <textarea id="nt" placeholder="例：肩膊及腰部較繃緊、首次光臨"></textarea>
     </form>
+    <div class="terms">
+      <b>按摩須知</b>
+      <ol>
+        <li>本店按摩服務屬舒緩及保健性質，並非醫療或治療，不能取代專業醫療診斷或治療。</li>
+        <li>按摩效果因人而異，視乎個人身體狀況。</li>
+        <li>如懷孕、患有心臟病、高血壓、糖尿病、骨質疏鬆、皮膚病或傳染病、近期受傷或接受手術，或有其他健康問題，請於預約時告知本店；如有疑問，請先諮詢醫生。</li>
+        <li>如當天感到身體不適（例如發燒、傷風感冒），請及早通知本店改期，不宜接受按摩。</li>
+        <li>療程前或期間如感到任何不適，請即時告知按摩師，按摩師會調整力度或停止療程。</li>
+      </ol>
+      <label class="chk"><input type="checkbox" id="agree"> 本人已細閱並同意以上按摩須知，並確認所提供的資料屬實。</label>
+    </div>
     <p class="warn hidden" id="rNote">您所選的療程有助疏通氣結，療程後皮膚或會出現發紅、起痧或輕微瘀青，一般於 3–7 日內自然消退。療程後請多喝暖水，4 小時內避免沖冷水澡。</p>
     <p class="err" id="e4"></p>
     <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n4">前往繳付訂金</button></div>
@@ -454,10 +482,18 @@ const phoneOk=()=>{const raw=$("#ph").value.trim(),d=phone();
 $("#n4").addEventListener("click",async()=>{
   if(!$("#nm").value.trim()){$("#e4").textContent="請填寫稱呼";$("#nm").focus();return}
   if(!phoneOk()){$("#e4").textContent="請填寫香港手機號碼（8 位數字，4–9 字頭）；外地號碼請加上國碼，例如 +86 138 0000 0000。";$("#ph").focus();return}
+  const em=$("#em").value.trim();
+  if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("#e4").textContent="請填寫正確的電郵地址，或留空。";$("#em").focus();return}
+  if(!$("#sx").value){$("#e4").textContent="請選擇性別";$("#sx").focus();return}
+  if(!$("#ag").value){$("#e4").textContent="請選擇年齡組別";$("#ag").focus();return}
   if(S.n===2&&!$("#nmB").value.trim()){$("#e4").textContent="請填寫客B 稱呼";$("#nmB").focus();return}
+  if(S.n===2&&!$("#sxB").value){$("#e4").textContent="請選擇客B 性別";$("#sxB").focus();return}
+  if(S.n===2&&!$("#agB").value){$("#e4").textContent="請選擇客B 年齡組別";$("#agB").focus();return}
+  for(const g of guests()){const sx=g?$("#sxB").value:$("#sx").value;if(sx==="男"&&sel(g).some(s=>s.f)){$("#e4").textContent=(S.n===2?guestName(g)+" ":"")+"所選服務包括「只限女性」項目，請返回上一步更改服務。";return}}
+  if(!$("#agree").checked){$("#e4").textContent="請先細閱並同意按摩須知";$("#agree").focus();return}
   $("#e4").textContent="";
   if(!API){go(5);return}
-  const body={action:"hold",n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:$("#pr").value,note:$("#nt").value.trim()};
+  const body={action:"hold",n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:$("#pr").value,note:$("#nt").value.trim(),email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
   const sig=JSON.stringify(body);
   if(S.bid&&S.bidSig===sig){go(5);return}
   const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="正在為您保留時段…";
