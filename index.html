@@ -477,6 +477,8 @@ $("#n4").addEventListener("click",async()=>{
 const depAmt=()=>Math.min(totPrice(),CONFIG.depositPerPerson*S.n);
 const endTime=()=>{const [h,m]=S.time.split(":").map(Number);const t=h*60+m+totMin();return `${pad(Math.floor(t/60))}:${pad(t%60)}`};
 const line=s=>`${s.name}（${dur(s.min)}）${money(s.base)}${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]} ${money(a[1])}`).join("")}`;
+const msgLine=s=>`${s.name}（${dur(s.min)}）${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]}`).join("")}`;
+function msgSvcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "+$("#nmB").value.trim():" "+$("#nm").value.trim()}】\n`:"")+sel(g).map(msgLine).join("\n")).join("\n")}
 function svcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "+$("#nmB").value.trim():" "+$("#nm").value.trim()}】\n`:"")+sel(g).map(line).join("\n")).join("\n")}
 const suggestRef=()=>`${S.day.getDate()} ${MON[S.day.getMonth()]} ${$("#nm").value.trim()} ${phone().slice(-4)}`;
 let lastSuggest="",pmSel=0;
@@ -521,11 +523,10 @@ $("#n5").addEventListener("click",async()=>{
 
 /* 6 WhatsApp */
 function buildMsg(){const nt=$("#nt").value.trim();
-  return ["你好 Sabai Jai 🙏 我想確認預約：","",
+  return ["想確認預約：","",
     S.bid?`🔖 預約編號：${S.bid}`:null,
     `👤 稱呼：${$("#nm").value.trim()}${S.n===2?" ＋ "+$("#nmB").value.trim()+"（二人同行）":""}`,
-    `📞 電話：${$("#ph").value.trim()}`,
-    "💆 服務：",svcText(),
+    "💆 服務：",msgSvcText(),
     `📅 日期：${fmtDate(S.day)}`,
     `⏰ 時間：${S.time} – ${endTime()}`,
     `💵 總價：${money(totPrice())}`,
@@ -534,7 +535,7 @@ function buildMsg(){const nt=$("#nt").value.trim();
     `💰 已付訂金：${money(depAmt())}（${CONFIG.payments[pmSel].label}）`,
     `🧾 付款備註：${$("#ref").value.trim()}`,
     "📎 付款截圖跟住傳上","",
-    "麻煩幫我確認時段，唔該晒！"].filter(x=>x!==null).join("\n")}
+    "請幫我確認時段，謝謝！"].filter(x=>x!==null).join("\n")}
 function renderMsg(){
   $("#regPh").textContent=$("#ph").value.trim();
   $("#lead6").textContent=API?`已經幫你霸咗位（預約編號 ${S.bid}）。撳綠色掣傳 WhatsApp 確認，再傳埋付款截圖；我哋核對好訂金就會覆你確認。`:"撳綠色掣會開 WhatsApp，訊息已經幫你填好。傳完訊息，記得再傳埋付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`;
