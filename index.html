@@ -326,8 +326,6 @@ const CONFIG = {
   openHour: 11, closeHour: 20,
   slotStep: 30, bufferMin: 15, leadMin: 60, holdHours: 12,
   daysAhead: 30,
-  // 示範模式用嘅二人同行日子；有後台之後改為喺 Google Calendar 加全日活動「二人開放」
-  pairDates: ["2026-12-18","2026-12-20","2026-12-27","2027-01-03"],
   // 附加項目（跟 Fresha「附加項目 Upgrade」，唔加時間）
   addons: [["刮痧",78],["耳燭／肚燭",78],["磁叉",88],["草球",98],["刮痧拔罐機",98],["孕婦按摩",100]],
   // 服務選單（跟 Fresha 2026-12-12）：v = [[分鐘, 價錢]]；f = 只限女性；r = 療程後提示；noAdd = 唔可以加附加項目
@@ -407,7 +405,7 @@ function loadAvail(force){
   return avP;
 }
 async function post(body){const r=await fetch(API,{method:"POST",body:JSON.stringify(body)});return r.json()}
-const pairDates=()=>API?(AV?AV.pairDays:[]):CONFIG.pairDates;
+const pairDates=()=>AV?AV.pairDays:[];  // 二人開放日由 Google Calendar 全日活動「二人開放」控制
 const pairList=()=>[...new Set(pairDates())].map(s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}).filter(d=>d>=today).sort((a,b)=>a-b);
 function renderPairInfo(){
   const L=pairList();
