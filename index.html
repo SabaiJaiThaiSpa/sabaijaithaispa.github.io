@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sabai Jai 網上預約</title>
-<meta name="claude:search" content="泰式按摩店嘅網上預約頁面。客人揀單人或二人同行、揀服務同附加項目、日子同時間，填資料，再見到訂金付款連結同 QR code、填付款備註同最後一撳用 WhatsApp 傳確認訊息俾店舖。啡金色、米白底嘅 spa 風格。">
+<meta name="claude:search" content="泰式按摩店的網上預約頁面。客人選擇單人或二人同行、服務及附加項目、日期及時間，填寫資料後繳付訂金並以 WhatsApp 傳送確認訊息。啡金色 spa 風格。">
+<link rel="icon" type="image/png" href="SaBai%20Logo_v2_clear.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,21 +27,19 @@ button{cursor:pointer}
 <style>
 header{background:var(--dark);color:#f6ecdc;padding:30px 0 26px;border-bottom:2px solid #c2a36b}
 header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.emb{width:58px;height:58px;flex:none}
-header h1{font-size:clamp(26px,5vw,40px);letter-spacing:.06em}
-header p{margin:4px 0 0;color:#d9c6a8;font-size:15px}
+header .wrap{flex-direction:column;justify-content:center;text-align:center;gap:10px}
+header .logo{display:block;position:relative;overflow:hidden;width:min(260px,68vw);aspect-ratio:1394/965}
+header .logo img{position:absolute;width:137.73%;max-width:none;left:-19.08%;top:-49.53%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header p{margin:0;color:#d9c6a8;font-size:15px}
+header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px solid #c2a36b;border-radius:999px;color:#f6ecdc;text-decoration:none;font-size:15px}
 </style>
 <header>
   <div class="wrap">
-    <svg class="emb" viewBox="0 0 64 64" fill="none" stroke="#c2a36b" stroke-width="1.6" aria-hidden="true">
-      <circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="25" stroke-width=".8"/>
-      <path d="M32 18c5 6 5 14 0 22-5-8-5-16 0-22zM32 40c-6-2-12-7-13-14 7 0 11 6 13 14zM32 40c6-2 12-7 13-14-7 0-11 6-13 14z"/>
-      <path d="M20 44h24"/>
-    </svg>
-    <div>
-      <h1>SABAI JAI THAI SPA</h1>
-      <p>泰舒心 · 網上預約　|　每日 11:00 – 20:00　|　新蒲崗</p>
-    </div>
+    <h1 class="sr">Sabai Jai Thai Spa 泰舒心 網上預約</h1>
+    <div class="logo"><img src="SaBai%20Logo_v2_clear.png" alt="Sabai Jai Thai Spa"></div>
+    <p>泰舒心 · 網上預約　|　每日 11:00 – 20:00</p>
+    <a class="notice" href="https://wa.me/85246458586" target="_blank" rel="noopener">即日預約須WhatsApp查詢</a>
   </div>
 </header>
 
@@ -72,10 +71,10 @@ header p{margin:4px 0 0;color:#d9c6a8;font-size:15px}
 
   <!-- 1 人數 -->
   <section class="card" data-step="1">
-    <h2>今次幾多位？</h2>
-    <p class="lead">先揀單人定二人同行，下一步再揀服務。由做咗 20 幾年嘅泰籍 May 師傅幫你按。</p>
+    <h2>請選擇預約人數</h2>
+    <p class="lead">請先選擇單人或二人同行，下一步再選擇服務。</p>
     <div class="who" id="who">
-      <button type="button" data-n="1" aria-pressed="false"><b>單人</b><span>每日都開</span></button>
+      <button type="button" data-n="1" aria-pressed="false"><b>單人</b><span>每日開放</span></button>
       <button type="button" data-n="2" aria-pressed="false"><b>二人同行</b><span>只限指定日子</span></button>
     </div>
     <div class="pairdays hidden" id="pairDays"></div>
@@ -114,14 +113,14 @@ header p{margin:4px 0 0;color:#d9c6a8;font-size:15px}
 </style>
   <!-- 2 服務 -->
   <section class="card hidden" data-step="2">
-    <h2>揀服務</h2>
-    <p class="lead">可以揀多過一項，撳時長就加入；揀咗之後可以再加附加項目。</p>
+    <h2>選擇服務</h2>
+    <p class="lead">可選擇多於一項，點選時長即可加入；選擇後可再加配附加項目。</p>
     <div class="guest hidden" id="guest"></div>
     <nav class="cats" id="cats"></nav>
     <div id="svc"></div>
     <p class="err" id="e2"></p>
     <div class="cart">
-      <div class="info"><span id="cartList">未揀服務</span><b id="cartTotal"></b></div>
+      <div class="info"><span id="cartList">未選擇服務</span><b id="cartTotal"></b></div>
       <div class="acts"><button class="btn" data-back>上一步</button><button class="btn main" id="n2">下一步</button></div>
     </div>
   </section>
@@ -141,7 +140,7 @@ header p{margin:4px 0 0;color:#d9c6a8;font-size:15px}
 </style>
   <!-- 3 時間 -->
   <section class="card hidden" data-step="3">
-    <h2>揀日子同時間</h2>
+    <h2>選擇日期及時間</h2>
     <p class="lead" id="hoursNote"></p>
     <div class="days" id="days"></div>
     <div class="times" id="times"></div>
@@ -158,8 +157,8 @@ textarea{min-height:80px;resize:vertical}
 </style>
   <!-- 4 資料 -->
   <section class="card hidden" data-step="4">
-    <h2>留低你嘅資料</h2>
-    <p class="lead">方便我哋聯絡你同核對訂金。</p>
+    <h2>填寫聯絡資料</h2>
+    <p class="lead">以便我們聯絡您及核對訂金。</p>
     <form id="f4" novalidate>
       <div class="row2">
         <div><label for="nm">稱呼</label><input id="nm" autocomplete="name" placeholder="例：Jane / 陳小姐"></div>
@@ -167,12 +166,12 @@ textarea{min-height:80px;resize:vertical}
       </div>
       <div class="hidden" id="nmBwrap"><label for="nmB">客B 稱呼</label><input id="nmB" placeholder="例：Amy"></div>
       <label for="pr">力度</label><select id="pr"><option>適中</option><option>輕力</option><option>大力</option></select>
-      <label for="nt">備註（可唔填）</label>
-      <textarea id="nt" placeholder="例：膊頭同腰比較緊、第一次嚟"></textarea>
+      <label for="nt">備註（選填）</label>
+      <textarea id="nt" placeholder="例：肩膊及腰部較繃緊、首次光臨"></textarea>
     </form>
-    <p class="warn hidden" id="rNote">你揀咗嘅療程會推開氣結，做完皮膚可能會發紅、起痧或者有少少瘀，一般 3–7 日會自然散。做完記得多飲暖水，4 個鐘內唔好沖凍水涼。</p>
+    <p class="warn hidden" id="rNote">您所選的療程有助疏通氣結，療程後皮膚或會出現發紅、起痧或輕微瘀青，一般於 3–7 日內自然消退。療程後請多喝暖水，4 小時內避免沖冷水澡。</p>
     <p class="err" id="e4"></p>
-    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n4">去俾訂金</button></div>
+    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n4">前往繳付訂金</button></div>
   </section>
 
 <style>
@@ -203,8 +202,8 @@ textarea{min-height:80px;resize:vertical}
 </style>
   <!-- 5 訂金 -->
   <section class="card hidden" data-step="5">
-    <h2>俾訂金留位</h2>
-    <p class="lead">付咗訂金，個位先正式留俾你。</p>
+    <h2>繳付訂金確認預約</h2>
+    <p class="lead">繳付訂金後，預約時段方會正式為您保留。</p>
     <div class="pay">
       <div class="sum">
         <dl id="sum"></dl>
@@ -224,12 +223,12 @@ textarea{min-height:80px;resize:vertical}
       <h3>⚠️ 付款備註（必須填寫）⚠️</h3>
       <p>請註明：<b>預約日期 + 姓名 + 電話尾 4 位數</b></p>
       <p>範例：<code>1 May Jane 1234</code></p>
-      <label for="ref" style="margin-top:12px">你喺轉數時填嘅付款備註</label>
+      <label for="ref" style="margin-top:12px">您於轉帳時填寫的付款備註</label>
       <input id="ref" placeholder="例：1 May Jane 1234">
     </div>
 
     <p class="err" id="e5"></p>
-    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n5">我已經俾咗訂金</button></div>
+    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n5">我已繳付訂金</button></div>
   </section>
 
 <style>
@@ -245,7 +244,7 @@ textarea{min-height:80px;resize:vertical}
     <h2>最後一步：WhatsApp 確認</h2>
     <p class="lead" id="lead6"></p>
     <pre class="msg" id="msg"></pre>
-    <div class="attach"><span class="ic" aria-hidden="true">📎</span><p><b>⚠️ 記得傳付款截圖俾我哋！</b><br>WhatsApp 開咗、傳咗訊息之後，撳 📎 或者 ＋，揀返你轉數嘅截圖一齊傳。收齊訊息同截圖，個位先算確認。<br><b>📱 請用你登記嘅電話 <span id="regPh"></span> 嘅 WhatsApp 傳送</b>，用其他號碼傳嚟我哋會冇辦法確認。</p></div>
+    <div class="attach"><span class="ic" aria-hidden="true">📎</span><p><b>⚠️ 請記得傳送付款截圖！</b><br>開啟 WhatsApp 並傳送訊息後，請按 📎 或 ＋ 附上轉帳截圖。收到訊息及截圖後，預約方會確認。<br><b>📱 請使用登記電話 <span id="regPh"></span> 的 WhatsApp 傳送</b>，否則我們將無法確認預約。</p></div>
     <div class="done-actions">
       <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
@@ -253,8 +252,8 @@ textarea{min-height:80px;resize:vertical}
       </a>
       <button class="btn" id="copy">複製訊息</button>
     </div>
-    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn" id="again">再約一次</button></div>
-    <p class="waNum">如果 WhatsApp 開唔到，可以複製訊息，自己傳去 4645 8586。</p>
+    <div class="nav"><button class="btn" data-back>上一步</button><button class="btn" id="again">再次預約</button></div>
+    <p class="waNum">如未能開啟 WhatsApp，請複製訊息並自行傳送至 4645 8586。</p>
   </section>
 </main>
 
@@ -266,7 +265,7 @@ footer a{color:#e9dcc6}
 <footer>
   <div class="wrap">
     <span>新蒲崗雙喜街2-4號同德工業大廈</span>
-    <span>WhatsApp 4645 8586</span>
+    <a href="https://wa.me/85246458586" target="_blank" rel="noopener">WhatsApp 4645 8586</a>
     <a href="https://www.instagram.com/sabaijai_thaispa/" target="_blank" rel="noopener">IG @sabaijai_thaispa</a>
   </div>
 </footer>
@@ -280,9 +279,9 @@ const CONFIG = {
   whatsapp: "85246458586",
   // 付款方法：link = 付款掣連結；qrText = QR code 內容；id = 帳號／識別碼
   payments: [
-    {key:"payme",  label:"PayMe",  link:"https://payme.hsbc/sabaijaithaispa", qrText:"https://qr.payme.hsbc.com.hk/1/UygeE827Jx3DPGevWuiwNS", id:"", note:"用 PayMe 掃 PayCode，或者撳掣直接開 PayMe"},
-    {key:"fps",    label:"FPS", link:"", qrText:"00020101021126360012hk.com.hkicl010301202091273243825204000053033445802HK5902NA6002HK6304483C", id:"127324382", idLabel:"FPS 識別碼", name:"Chu W*** M**", note:"用網上銀行／錢包掃 QR code，或者輸入 FPS 識別碼轉數"},
-    {key:"alipay", label:"Alipay",  link:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", qrText:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", linkLabel:"開啟 AlipayHK", id:"", note:"用 AlipayHK 掃 QR code 付款"}
+    {key:"payme",  label:"PayMe",  link:"https://payme.hsbc/sabaijaithaispa", qrText:"https://qr.payme.hsbc.com.hk/1/UygeE827Jx3DPGevWuiwNS", id:"", note:"請以 PayMe 掃描 PayCode，或按下方按鈕開啟 PayMe"},
+    {key:"fps",    label:"FPS", link:"", qrText:"00020101021126360012hk.com.hkicl010301202091273243825204000053033445802HK5902NA6002HK6304483C", id:"127324382", idLabel:"FPS 識別碼", name:"Chu W*** M**", note:"請以網上銀行或電子錢包掃描 QR code，或輸入 FPS 識別碼轉帳"},
+    {key:"alipay", label:"Alipay",  link:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", qrText:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", linkLabel:"開啟 AlipayHK", id:"", note:"請以 AlipayHK 掃描 QR code 付款"}
   ],
   depositPerPerson: 100,                   // 每位訂金
   // 以下喺有後台時會由後台設定覆蓋
@@ -373,14 +372,14 @@ const pairDates=()=>API?(AV?AV.pairDays:[]):CONFIG.pairDates;
 const pairList=()=>[...new Set(pairDates())].map(s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}).filter(d=>d>=today).sort((a,b)=>a-b);
 function renderPairInfo(){
   const L=pairList();
-  $("#pairDays").innerHTML=`<b>二人同行開放日子</b>${API&&!AV?"載入緊…":L.length?L.map(d=>`${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`).join("、"):"暫時未有，請 WhatsApp 查詢"}${API?"":'<div style="font-size:13px;margin-top:4px;color:var(--soft)">＊示範日子</div>'}`;
+  $("#pairDays").innerHTML=`<b>二人同行開放日子</b>${API&&!AV?"載入中…":L.length?L.map(d=>`${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`).join("、"):"暫未開放，請以 WhatsApp 查詢"}${API?"":'<div style="font-size:13px;margin-top:4px;color:var(--soft)">＊示範日子</div>'}`;
 }
 renderPairInfo();loadAvail().catch(()=>{});
 $("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.n=+b.dataset.n;S.g=0;S.day=null;S.time=null;
   $("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#pairDays").classList.toggle("hidden",S.n!==2);$("#e1").textContent=""});
-$("#n1").addEventListener("click",async()=>{if(!S.n){$("#e1").textContent="請揀單人或者二人同行";return}
-  if(S.n===2&&API&&!AV){try{await loadAvail()}catch(e){$("#e1").textContent="連唔到預約系統，請稍後再試或者 WhatsApp 我哋";return}}
-  if(S.n===2&&!pairList().length){$("#e1").textContent="暫時未有二人同行嘅日子，請 WhatsApp 查詢";return}go(2)});
+$("#n1").addEventListener("click",async()=>{if(!S.n){$("#e1").textContent="請選擇單人或二人同行";return}
+  if(S.n===2&&API&&!AV){try{await loadAvail()}catch(e){$("#e1").textContent="未能連接預約系統，請稍後再試或以 WhatsApp 聯絡我們";return}}
+  if(S.n===2&&!pairList().length){$("#e1").textContent="暫未開放二人同行日子，請以 WhatsApp 查詢";return}go(2)});
 
 /* 2 服務 */
 $("#cats").innerHTML=CONFIG.menu.map((g,i)=>`<a href="#g${i}">${esc(g.cat)}</a>`).join("");
@@ -394,13 +393,13 @@ function renderSvc(){
   $("#guest").classList.toggle("hidden",S.n!==2);
   if(S.n===2) $("#guest").innerHTML=[0,1].map(g=>`<button type="button" data-g="${g}" aria-pressed="${S.g===g}">${guestName(g)} <small>${picks[g].size?`· ${picks[g].size} 項`:""}</small></button>`).join("");
   const P=picks[S.g];
-  $("#svc").innerHTML=CONFIG.menu.map((g,gi)=>`<div class="grp"><h3 id="g${gi}">${esc(g.cat)}</h3>${g.items.map(it=>{const p=P.get(it.id);return `<div class="it"><div class="top"><div><b>${esc(it.n)}</b>${it.f?'<span class="tag">只限女性</span>':""}${it.d?`<small>包括：${esc(it.d)}</small>`:""}</div><div class="vs">${it.v.map(([m,pr],vi)=>`<button type="button" data-id="${it.id}" data-v="${vi}" aria-pressed="${!!p&&p.v===vi}"><span>${dur(m)}</span><strong>${money(pr)}</strong></button>`).join("")}</div></div>${p&&!it.noAdd?`<div class="adds"><p>想加附加項目？（不另加時間）</p><div>${CONFIG.addons.map(([an,ap],ai)=>`<button type="button" data-add="${ai}" data-id="${it.id}" aria-pressed="${p.adds.has(ai)}">${esc(an)} +${money(ap)}</button>`).join("")}</div></div>`:""}</div>`}).join("")}</div>`).join("");
+  $("#svc").innerHTML=CONFIG.menu.map((g,gi)=>`<div class="grp"><h3 id="g${gi}">${esc(g.cat)}</h3>${g.items.map(it=>{const p=P.get(it.id);return `<div class="it"><div class="top"><div><b>${esc(it.n)}</b>${it.f?'<span class="tag">只限女性</span>':""}${it.d?`<small>包括：${esc(it.d)}</small>`:""}</div><div class="vs">${it.v.map(([m,pr],vi)=>`<button type="button" data-id="${it.id}" data-v="${vi}" aria-pressed="${!!p&&p.v===vi}"><span>${dur(m)}</span><strong>${money(pr)}</strong></button>`).join("")}</div></div>${p&&!it.noAdd?`<div class="adds"><p>加配附加項目（不另加時間）</p><div>${CONFIG.addons.map(([an,ap],ai)=>`<button type="button" data-add="${ai}" data-id="${it.id}" aria-pressed="${p.adds.has(ai)}">${esc(an)} +${money(ap)}</button>`).join("")}</div></div>`:""}</div>`}).join("")}</div>`).join("");
   renderCart();
 }
 function renderCart(){
   const parts=guests().map(g=>{const n=picks[g].size;return S.n===2?`${guestName(g)} ${n} 項`:`${n} 項`});
   const any=guests().some(g=>picks[g].size);
-  $("#cartList").textContent=any?`${parts.join(" · ")} · 約 ${dur(totMin())}`:"未揀服務";
+  $("#cartList").textContent=any?`${parts.join(" · ")} · 約 ${dur(totMin())}`:"未選擇服務";
   $("#cartTotal").textContent=any?money(totPrice()):"";
 }
 $("#guest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.g=+b.dataset.g;renderSvc()});
@@ -409,8 +408,8 @@ $("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   else{const v=+b.dataset.v;const p=P.get(id);if(p&&p.v===v)P.delete(id);else P.set(id,{v,adds:p?p.adds:new Set()})}
   S.time=null;$("#e2").textContent="";const y=window.scrollY;renderSvc();window.scrollTo(0,y)});
 $("#n2").addEventListener("click",()=>{
-  for(const g of guests()) if(!picks[g].size){$("#e2").textContent=S.n===2?`請幫${guestName(g)}揀最少一項服務`:"請先揀最少一項服務";if(S.n===2){S.g=g;renderSvc()}return}
-  if(totMin()>(CONFIG.closeHour-CONFIG.openHour)*60){$("#e2").textContent="揀咗嘅療程太長，請減少啲";return}
+  for(const g of guests()) if(!picks[g].size){$("#e2").textContent=S.n===2?`請為${guestName(g)}選擇最少一項服務`:"請先選擇最少一項服務";if(S.n===2){S.g=g;renderSvc()}return}
+  if(totMin()>(CONFIG.closeHour-CONFIG.openHour)*60){$("#e2").textContent="所選療程時間過長，請減少項目";return}
   go(3)});
 
 /* 3 時間 */
@@ -418,7 +417,7 @@ let days=[];
 function buildDays(){days=[];for(let i=0;i<CONFIG.daysAhead;i++){const d=new Date(today);d.setDate(today.getDate()+i);days.push(d)}if(S.day)S.day=days.find(d=>+d===+S.day)||null}
 buildDays();
 function slotsFor(d){const out=[],now=Date.now(),buf=CONFIG.bufferMin*6e4,len=totMin()*6e4;
-  if(AV&&AV.closedDays.includes(ymd(d))) return out;
+  if(+d===+today||(AV&&AV.closedDays.includes(ymd(d)))) return out;
   for(let m=CONFIG.openHour*60;m+totMin()<=CONFIG.closeHour*60;m+=CONFIG.slotStep){
     const t=new Date(d);t.setMinutes(m);const s=+t;
     if(s-now<CONFIG.leadMin*6e4)continue;
@@ -428,22 +427,22 @@ function slotsFor(d){const out=[],now=Date.now(),buf=CONFIG.bufferMin*6e4,len=to
 const dayOpen=d=>(S.n!==2||pairDates().includes(ymd(d)))&&slotsFor(d).length>0;
 function renderDays(){
   if(API&&(!AV||Date.now()-avAt>60000)){
-    if(!AV){$("#days").innerHTML='<p class="empty">載入緊最新空檔…</p>';$("#times").innerHTML=""}
-    loadAvail(true).then(renderDays).catch(()=>{if(!AV)$("#days").innerHTML='<p class="empty">連唔到預約系統，請稍後再試，或者 WhatsApp 4645 8586。</p>'});
+    if(!AV){$("#days").innerHTML='<p class="empty">正在載入最新時段…</p>';$("#times").innerHTML=""}
+    loadAvail(true).then(renderDays).catch(()=>{if(!AV)$("#days").innerHTML='<p class="empty">未能連接預約系統，請稍後再試，或以 WhatsApp 聯絡 4645 8586。</p>'});
     if(!AV)return;
   }
-  const note=API?"灰色日子已經滿咗或者休息。揀好時間，下一步會即刻幫你霸位。":"時段以店舖 WhatsApp 確認為準。";
-  $("#hoursNote").textContent=S.n===2?"二人同行只可以揀以下開放日子。"+note:`營業時間每日 ${pad(CONFIG.openHour)}:00 – ${pad(CONFIG.closeHour)}:00。`+note;
+  const note=API?"灰色日子已滿或休息；即日預約須以 WhatsApp 查詢。選定時間後，下一步將即時為您保留時段。":"時段以本店 WhatsApp 確認為準。";
+  $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${pad(CONFIG.openHour)}:00 – ${pad(CONFIG.closeHour)}:00。`+note;
   const list=S.n===2?days.filter(dayOpen):days;
   if(S.day&&!dayOpen(S.day)){S.day=null;S.time=null}
   if(S.day&&S.time&&!slotsFor(S.day).includes(S.time))S.time=null;
-  $("#days").innerHTML=list.length?list.map(d=>{const i=days.indexOf(d);return `<button type="button" data-i="${i}" aria-pressed="${!!S.day&&+S.day===+d}" ${dayOpen(d)?"":"disabled"}><small>${+d===+today?"今日":"星期"+WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${d.getMonth()+1}月</small></button>`}).join(""):`<p class="empty">暫時未有二人同行嘅日子，請 WhatsApp 4645 8586 查詢。</p>`;
+  $("#days").innerHTML=list.length?list.map(d=>{const i=days.indexOf(d);return `<button type="button" data-i="${i}" aria-pressed="${!!S.day&&+S.day===+d}" ${dayOpen(d)?"":"disabled"}><small>${+d===+today?"今天":"星期"+WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${d.getMonth()+1}月</small></button>`}).join(""):`<p class="empty">暫未開放二人同行日子，請以 WhatsApp 4645 8586 查詢。</p>`;
   renderTimes();
 }
 function renderTimes(){$("#times").innerHTML=S.day?slotsFor(S.day).map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}</button>`).join(""):""}
 $("#days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.day=days[+b.dataset.i];S.time=null;renderDays();$("#e3").textContent=""});
 $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.time=b.dataset.t;renderTimes();$("#e3").textContent=""});
-$("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請揀日子同時間";return}go(4)});
+$("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
 
 /* 4 資料 */
 function prep4(){$("#nmBwrap").classList.toggle("hidden",S.n!==2);$("#rNote").classList.toggle("hidden",!guests().some(g=>sel(g).some(s=>s.r)))}
@@ -453,23 +452,23 @@ const phoneOk=()=>{const raw=$("#ph").value.trim(),d=phone();
   if(raw.startsWith("+")) return d.startsWith("852")?/^852[4-9]\d{7}$/.test(d):/^\d{8,15}$/.test(d);
   return /^[4-9]\d{7}$/.test(d)};
 $("#n4").addEventListener("click",async()=>{
-  if(!$("#nm").value.trim()){$("#e4").textContent="請填稱呼";$("#nm").focus();return}
-  if(!phoneOk()){$("#e4").textContent="請填香港手機號碼（8 位數字，4–9 字頭）；外地號碼請加國碼，例如 +86 138 0000 0000。";$("#ph").focus();return}
-  if(S.n===2&&!$("#nmB").value.trim()){$("#e4").textContent="請填客B 稱呼";$("#nmB").focus();return}
+  if(!$("#nm").value.trim()){$("#e4").textContent="請填寫稱呼";$("#nm").focus();return}
+  if(!phoneOk()){$("#e4").textContent="請填寫香港手機號碼（8 位數字，4–9 字頭）；外地號碼請加上國碼，例如 +86 138 0000 0000。";$("#ph").focus();return}
+  if(S.n===2&&!$("#nmB").value.trim()){$("#e4").textContent="請填寫客B 稱呼";$("#nmB").focus();return}
   $("#e4").textContent="";
   if(!API){go(5);return}
   const body={action:"hold",n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:$("#pr").value,note:$("#nt").value.trim()};
   const sig=JSON.stringify(body);
   if(S.bid&&S.bidSig===sig){go(5);return}
-  const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="幫你霸緊位…";
+  const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="正在為您保留時段…";
   try{
     if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null}
     const j=await post(body);
     if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;avAt=0;go(5);return}
-    const M={taken:"呢個時段啱啱俾人約咗，請揀過另一個時間。",pair:"呢日暫時唔開二人同行，請揀過另一日。",past:"呢個時間已經太近，請揀過另一個時間。",hours:"呢個時間超出營業時間，請揀過另一個時間。"};
+    const M={taken:"此時段剛被預約，請選擇其他時間。",pair:"當日暫未開放二人同行，請選擇其他日子。",past:"所選時間太接近現在，請選擇其他時間。",hours:"所選時間超出營業時間，請選擇其他時間。"};
     if(M[j.error]){await loadAvail(true).catch(()=>{});S.time=null;go(3);$("#e3").textContent=M[j.error];return}
-    $("#e4").textContent="系統出咗少少問題，請再試一次，或者直接 WhatsApp 4645 8586。";
-  }catch(e){$("#e4").textContent="連唔到預約系統，請檢查網絡再試，或者直接 WhatsApp 4645 8586。"}
+    $("#e4").textContent="系統出現問題，請再試一次，或直接 WhatsApp 4645 8586。";
+  }catch(e){$("#e4").textContent="未能連接預約系統，請檢查網絡後再試，或直接 WhatsApp 4645 8586。"}
   finally{btn.disabled=false;btn.textContent=old}
 });
 
@@ -490,7 +489,7 @@ function renderPm(){
   const q=$("#qr");q.innerHTML="";
   const qt=m.qrText||m.link;
   if(qt&&window.QRCode){new QRCode(q,{text:qt,width:380,height:380,colorDark:"#3b2a20",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}
-  else if(qt){q.textContent="QR code 載入唔到，請用下面嘅掣或者號碼付款"}
+  else if(qt){q.textContent="QR code 未能載入，請使用下方按鈕或號碼付款"}
   q.classList.toggle("hidden",!qt);
   $("#pid").classList.toggle("hidden",!m.id);
   $("#pid").innerHTML=m.id?`${esc(m.idLabel||"帳號")}：<br><b>${esc(m.id)}</b>${m.name?`<br>${esc(m.name)}`:""}`:"";
@@ -502,22 +501,22 @@ function renderPay(){
   const rows=[["服務",svcText()],["日期",fmtDate(S.day)],["時間",`${S.time} – ${endTime()}`],["人數",S.n===2?"二人同行":"單人"],["總價",money(totPrice())],["稱呼",$("#nm").value.trim()],["電話",$("#ph").value.trim()]];
   $("#sum").innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   $("#depAmt").textContent=money(depAmt());
-  $("#depNote").textContent=`${S.n===2?"每位 "+money(CONFIG.depositPerPerson)+"，":""}餘款 ${money(totPrice()-depAmt())} 到店再付。${API?`個位已經幫你霸住，請喺 ${CONFIG.holdHours} 個鐘內俾訂金，否則會自動取消。`:""}如需改期，請預早 24 小時 WhatsApp 通知。`;
+  $("#depNote").textContent=`${S.n===2?"每位 "+money(CONFIG.depositPerPerson)+"，":""}餘款 ${money(totPrice()-depAmt())} 於到店時支付。${API?`時段已為您保留，請於 ${CONFIG.holdHours} 小時內繳付訂金，否則預約將自動取消。`:""}如需改期，請於 24 小時前以 WhatsApp 通知。`;
   renderPm();
   const sug=suggestRef();if(!$("#ref").value.trim()||$("#ref").value===lastSuggest){$("#ref").value=sug}lastSuggest=sug;
 }
 $("#n5").addEventListener("click",async()=>{
   const r=$("#ref").value.trim();
-  if(!r){$("#e5").textContent="請填付款備註";$("#ref").focus();return}
-  if(!r.includes(phone().slice(-4))){$("#e5").textContent="付款備註要包括電話尾 4 位數";$("#ref").focus();return}
+  if(!r){$("#e5").textContent="請填寫付款備註";$("#ref").focus();return}
+  if(!r.includes(phone().slice(-4))){$("#e5").textContent="付款備註須包括電話尾 4 位數字";$("#ref").focus();return}
   $("#e5").textContent="";
   if(!API){go(6);return}
-  const btn=$("#n5"),old=btn.textContent;btn.disabled=true;btn.textContent="更新緊…";
+  const btn=$("#n5"),old=btn.textContent;btn.disabled=true;btn.textContent="更新中…";
   try{
     const j=await post({action:"pay",id:S.bid,last4:phone().slice(-4),method:CONFIG.payments[pmSel].label,ref:r});
     if(j.ok){go(6);return}
-    $("#e5").textContent=j.error==="expired"?"呢個預約已經過咗霸位時間，請返上一步重新揀時間。":"系統出咗少少問題，請再試一次，或者直接 WhatsApp 4645 8586。";
-  }catch(e){$("#e5").textContent="連唔到預約系統，請再試一次；如果已經俾咗錢，可以直接 WhatsApp 4645 8586。"}
+    $("#e5").textContent=j.error==="expired"?"此預約已超過保留時間，請返回上一步重新選擇時間。":"系統出現問題，請再試一次，或直接 WhatsApp 4645 8586。";
+  }catch(e){$("#e5").textContent="未能連接預約系統，請再試一次；如已繳付訂金，請直接 WhatsApp 4645 8586。"}
   finally{btn.disabled=false;btn.textContent=old}
 });
 
@@ -538,7 +537,7 @@ function buildMsg(){const nt=$("#nt").value.trim();
     "請幫我確認時段，謝謝！"].filter(x=>x!==null).join("\n")}
 function renderMsg(){
   $("#regPh").textContent=$("#ph").value.trim();
-  $("#lead6").textContent=API?`已經幫你霸咗位（預約編號 ${S.bid}）。撳綠色掣傳 WhatsApp 確認，再傳埋付款截圖；我哋核對好訂金就會覆你確認。`:"撳綠色掣會開 WhatsApp，訊息已經幫你填好。傳完訊息，記得再傳埋付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`;
+  $("#lead6").textContent=API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`;
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
 $("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,bid:null,bidSig:null,hold:null});$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
