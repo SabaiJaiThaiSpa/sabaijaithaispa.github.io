@@ -586,7 +586,7 @@ function buildMsg(){
 function renderMsg(){
   $("#regPh").textContent=$("#ph").value.trim();
   $("#shot").classList.toggle("hidden",!!S.pkg);$("#attIc").textContent=S.pkg?"📱":"📎";
-  $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`;
+  $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}`;
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
 $("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,bid:null,bidSig:null,hold:null,pkg:false});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
