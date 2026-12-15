@@ -568,6 +568,7 @@ function renderCats(){$("#cats").innerHTML=CONFIG.menu.map((g,i)=>`<a href="#g${
 $("#cats").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth"})});
 const guestName=g=>g?"客B":"客A";
 function sel(g){return [...picks[g].values()].map(p=>{const it=ITEMS[p.id];const [min,price]=it.v[p.v];const adds=[...p.adds].map(i=>CONFIG.addons[i]);return {name:it.n,d:it.d,min:min*p.qty,unitMin:min,qty:p.qty,price:price*p.qty+adds.reduce((a,x)=>a+x[1],0),base:price*p.qty,adds,f:it.f,r:it.r}})}
+const lastStart=()=>Math.min(CONFIG.closeHour*60,1439-totMin()); // 結束時間＝最後可以開始嘅時間，但唔可以跨日
 const gMin=g=>sel(g).reduce((a,s)=>a+s.min,0), gPrice=g=>sel(g).reduce((a,s)=>a+s.price,0), gCount=g=>[...picks[g].values()].reduce((a,p)=>a+p.qty,0);
 const guests=()=>S.n===2?[0,1]:[0];
 const totMin=()=>Math.max(...guests().map(gMin)), totPrice=()=>guests().reduce((a,g)=>a+gPrice(g),0), svcQty=()=>guests().reduce((a,g)=>a+gCount(g),0);
@@ -608,7 +609,7 @@ $("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   S.time=null;$("#e2").textContent="";const y=window.scrollY;renderSvc();window.scrollTo(0,y)});
 $("#n2").addEventListener("click",()=>{
   for(const g of guests()) if(!picks[g].size){$("#e2").textContent=S.n===2?`請為${guestName(g)}選擇最少一項服務`:"請先選擇最少一項服務";if(S.n===2){S.g=g;renderSvc()}return}
-  if(totMin()>(CONFIG.closeHour-CONFIG.openHour)*60){$("#e2").textContent="所選療程時間過長，請減少項目或次數";return}
+  if(totMin()>Math.min(600,(24-CONFIG.openHour)*60-1)){$("#e2").textContent="所選療程時間過長，請減少項目或次數";return}
   go(3)});
 
 /* 3 時間 */
@@ -617,7 +618,7 @@ function buildDays(){days=[];for(let i=0;i<CONFIG.daysAhead;i++){const d=new Dat
 buildDays();
 function slotsFor(d){const out=[],now=Date.now(),buf=CONFIG.bufferMin*6e4,len=totMin()*6e4;
   if(+d===+today||(AV&&AV.closedDays.includes(ymd(d)))) return out;
-  for(let m=CONFIG.openHour*60;m+totMin()<=CONFIG.closeHour*60;m+=CONFIG.slotStep){
+  for(let m=CONFIG.openHour*60;m<=lastStart();m+=CONFIG.slotStep){
     const t=new Date(d);t.setMinutes(m);const s=+t;
     if(s-now<CONFIG.leadMin*6e4)continue;
     if(AV&&AV.busy.some(([b0,b1])=>!(S.hold&&b0===S.hold[0]&&b1===S.hold[1])&&s<b1+buf&&s+len+buf>b0))continue;
@@ -627,7 +628,7 @@ function slotsFor(d){const out=[],now=Date.now(),buf=CONFIG.bufferMin*6e4,len=to
 function dayState(d){
   if(AV&&AV.closedDays.includes(ymd(d)))return"rest";
   const n=slotsFor(d).length;if(!n)return"full";
-  const all=Math.floor(((CONFIG.closeHour-CONFIG.openHour)*60-totMin())/CONFIG.slotStep)+1;
+  const all=Math.floor((lastStart()-CONFIG.openHour*60)/CONFIG.slotStep)+1;
   return n/all>=CONFIG.fewRatio?"many":"few"}
 const ym=d=>d.getFullYear()*12+d.getMonth();
 const dayOpen=d=>(S.n!==2||pairDates().includes(ymd(d)))&&slotsFor(d).length>0;
@@ -638,7 +639,7 @@ function renderDays(){
     if(!AV)return;
   }
   const note=API?"圓點顯示當日空檔多少；即日預約須以 WhatsApp 查詢。選定時間後，下一步將即時為您保留時段。":"時段以本店 WhatsApp 確認為準。";
-  $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${hhm(CONFIG.openHour)} – ${hhm(CONFIG.closeHour)}。`+note;
+  $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${hhm(CONFIG.openHour)} – ${hhm(CONFIG.closeHour)}，最後預約時間 ${hhm(CONFIG.closeHour)}。`+note;
   if(S.day&&!dayOpen(S.day)){S.day=null;S.time=null}
   if(S.day&&S.time&&!slotsFor(S.day).includes(S.time))S.time=null;
   const open=days.filter(dayOpen);
