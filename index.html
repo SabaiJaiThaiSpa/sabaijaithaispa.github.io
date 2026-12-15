@@ -133,6 +133,10 @@ main.wrap.me>#me{grid-column:1/-1;margin-top:28px}
 .adds div{display:flex;flex-wrap:wrap;gap:8px}
 .adds button{min-height:40px;padding:4px 12px;border:1.5px solid var(--line);background:var(--panel);border-radius:999px;font-size:14px}
 .adds button[aria-pressed=true]{border-color:var(--gold);background:var(--gold);color:#2a1d14;font-weight:700}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--sand);font-size:14px}
+.qrow .st{display:flex;align-items:center;gap:8px}
+.qrow button{min-width:36px;min-height:36px;border:1.5px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700;font-size:16px}
+.qrow b{min-width:20px;text-align:center;font-size:16px}
 .cart{position:sticky;bottom:10px;margin-top:20px;background:var(--panel);border:1.5px solid var(--gold);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 6px 20px rgba(59,42,32,.15)}
 .cart .info{display:grid;font-size:14px;color:var(--soft)}
 .cart .info b{font-size:18px;color:var(--ink)}
@@ -141,7 +145,7 @@ main.wrap.me>#me{grid-column:1/-1;margin-top:28px}
   <!-- 2 服務 -->
   <section class="card hidden" data-step="2">
     <h2>選擇服務</h2>
-    <p class="lead">可選擇多於一項，點選時長即可加入；選擇後可再加配附加項目。</p>
+    <p class="lead">可選擇多於一項，或連續預約同一療程多次；點選時長即可加入，選擇後可調整數量及加配附加項目。</p>
     <div class="guest hidden" id="guest"></div>
     <nav class="cats" id="cats"></nav>
     <div id="svc"></div>
@@ -230,6 +234,10 @@ textarea{min-height:80px;resize:vertical}
       <p class="hint">本店服務只限 18 歲或以上人士。</p>
       <div class="pkgbox">
         <label class="chk"><input type="checkbox" id="usePkg"> 🎫 我已購買套票，今次使用套票（毋須繳付訂金）</label>
+        <div class="hidden" id="pkgQtyWrap" style="margin:10px 0 0 32px">
+          <label for="pkgN" style="margin:0 0 4px;font-size:14px">今次使用套票次數</label>
+          <select id="pkgN" style="width:auto;min-width:120px;min-height:40px;padding:6px 10px"></select>
+        </div>
         <p class="hint hidden" id="pkgLeft" style="font-weight:700;color:var(--ink)"></p>
         <p class="hint">請填寫購買套票時登記的電話號碼。如需改期，請於 24 小時前以 WhatsApp 通知。</p>
       </div>
@@ -470,8 +478,9 @@ const fmtDate=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（�
 const STEPS=["人數","服務","時間","資料","訂金","確認"];
 
 let ITEMS=[];const idx=()=>{ITEMS=[];CONFIG.menu.forEach(g=>g.items.forEach(it=>{it.id=ITEMS.length;ITEMS.push(it)}))};idx();
-const S={step:1,n:0,g:0,day:null,time:null,maxStep:1};
-const picks=[new Map(),new Map()]; // guest -> Map(itemId -> {v, adds:Set})
+const S={step:1,n:0,g:0,day:null,time:null,maxStep:1,pkgN:0};
+const pkKey=(id,v)=>`${id}:${v}`;
+const picks=[new Map(),new Map()]; // guest -> Map("id:v" -> {id, v, qty, adds:Set})
 
 /* 步驟導航 */
 function renderSteps(){
@@ -503,13 +512,14 @@ let AV=null,avAt=0,avP=null,menuKey="",menuMsg="";
 function useMenu(m){
   if(!m||!m.menu||S.step>4||S.bid)return;
   const k=JSON.stringify(m);if(k===menuKey)return;menuKey=k;
-  const old=picks.map(P=>[...P].map(([id,p])=>({n:ITEMS[id].n,v:ITEMS[id].v[p.v],a:[...p.adds].map(i=>CONFIG.addons[i])})));
+  const old=picks.map(P=>[...P.values()].map(p=>({n:ITEMS[p.id].n,v:ITEMS[p.id].v[p.v],qty:p.qty,a:[...p.adds].map(i=>CONFIG.addons[i])})));
   CONFIG.menu=JSON.parse(JSON.stringify(m.menu));CONFIG.addons=m.addons;idx();let lost=false;
   const same=(x,y)=>x[0]===y[0]&&x[1]===y[1];
   old.forEach((l,g)=>{picks[g].clear();l.forEach(o=>{
     const it=ITEMS.find(x=>x.n===o.n&&x.v.some(v=>same(v,o.v)));if(!it){lost=true;return}
-    const adds=new Set();o.a.forEach(a=>{const i=CONFIG.addons.findIndex(x=>same(x,a));if(i<0||it.noAdd)lost=true;else adds.add(i)});
-    picks[g].set(it.id,{v:it.v.findIndex(v=>same(v,o.v)),adds})})});
+    const vi=it.v.findIndex(v=>same(v,o.v)),adds=new Set();
+    o.a.forEach(a=>{const i=CONFIG.addons.findIndex(x=>same(x,a));if(i<0||it.noAdd)lost=true;else adds.add(i)});
+    picks[g].set(pkKey(it.id,vi),{id:it.id,v:vi,qty:o.qty||1,adds})})});
   renderCats();
   if(lost){S.time=null;menuMsg="療程或價錢剛有更新，請重新核對您的選擇。"}
 }
@@ -557,10 +567,10 @@ $("#n1").addEventListener("click",async()=>{if(!S.n){$("#e1").textContent="請�
 function renderCats(){$("#cats").innerHTML=CONFIG.menu.map((g,i)=>`<a href="#g${i}">${esc(g.cat)}</a>`).join("")}
 $("#cats").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth"})});
 const guestName=g=>g?"客B":"客A";
-function sel(g){return [...picks[g]].map(([id,p])=>{const it=ITEMS[id];const [min,price]=it.v[p.v];const adds=[...p.adds].map(i=>CONFIG.addons[i]);return {name:it.n,d:it.d,min,price:price+adds.reduce((a,x)=>a+x[1],0),base:price,adds,f:it.f,r:it.r}})}
-const gMin=g=>sel(g).reduce((a,s)=>a+s.min,0), gPrice=g=>sel(g).reduce((a,s)=>a+s.price,0);
+function sel(g){return [...picks[g].values()].map(p=>{const it=ITEMS[p.id];const [min,price]=it.v[p.v];const adds=[...p.adds].map(i=>CONFIG.addons[i]);return {name:it.n,d:it.d,min:min*p.qty,unitMin:min,qty:p.qty,price:price*p.qty+adds.reduce((a,x)=>a+x[1],0),base:price*p.qty,adds,f:it.f,r:it.r}})}
+const gMin=g=>sel(g).reduce((a,s)=>a+s.min,0), gPrice=g=>sel(g).reduce((a,s)=>a+s.price,0), gCount=g=>[...picks[g].values()].reduce((a,p)=>a+p.qty,0);
 const guests=()=>S.n===2?[0,1]:[0];
-const totMin=()=>Math.max(...guests().map(gMin)), totPrice=()=>guests().reduce((a,g)=>a+gPrice(g),0);
+const totMin=()=>Math.max(...guests().map(gMin)), totPrice=()=>guests().reduce((a,g)=>a+gPrice(g),0), svcQty=()=>guests().reduce((a,g)=>a+gCount(g),0);
 function renderSvc(){
   if(API&&!AV){   // 等後台療程同價錢到咗先顯示，避免客人見到舊價
     $("#cats").innerHTML="";$("#svc").innerHTML='<p class="empty">正在載入療程…</p>';renderCart();
@@ -571,13 +581,15 @@ function renderSvc(){
   if(!$("#cats").innerHTML)renderCats();
   if(menuMsg){$("#e2").textContent=menuMsg;menuMsg=""}
   $("#guest").classList.toggle("hidden",S.n!==2);
-  if(S.n===2) $("#guest").innerHTML=[0,1].map(g=>`<button type="button" data-g="${g}" aria-pressed="${S.g===g}">${guestName(g)} <small>${picks[g].size?`· ${picks[g].size} 項`:""}</small></button>`).join("");
+  if(S.n===2) $("#guest").innerHTML=[0,1].map(g=>`<button type="button" data-g="${g}" aria-pressed="${S.g===g}">${guestName(g)} <small>${gCount(g)?`· ${gCount(g)} 項`:""}</small></button>`).join("");
   const P=picks[S.g];
-  $("#svc").innerHTML=CONFIG.menu.map((g,gi)=>`<div class="grp"><h3 id="g${gi}">${esc(g.cat)}</h3>${g.items.map(it=>{const p=P.get(it.id);return `<div class="it"><div class="top"><div><b>${esc(it.n)}</b>${it.f?'<span class="tag">只限女性</span>':""}${it.d?`<small>包括：${esc(it.d)}</small>`:""}</div><div class="vs">${it.v.map(([m,pr],vi)=>`<button type="button" data-id="${it.id}" data-v="${vi}" aria-pressed="${!!p&&p.v===vi}"><span>${dur(m)}</span><strong>${money(pr)}</strong></button>`).join("")}</div></div>${p&&!it.noAdd?`<div class="adds"><p>加配附加項目（不另加時間）</p><div>${CONFIG.addons.map(([an,ap],ai)=>`<button type="button" data-add="${ai}" data-id="${it.id}" aria-pressed="${p.adds.has(ai)}">${esc(an)} +${money(ap)}</button>`).join("")}</div></div>`:""}</div>`}).join("")}</div>`).join("");
+  $("#svc").innerHTML=CONFIG.menu.map((g,gi)=>`<div class="grp"><h3 id="g${gi}">${esc(g.cat)}</h3>${g.items.map(it=>{
+    const selPs=it.v.map((_,vi)=>P.get(pkKey(it.id,vi))).filter(Boolean);
+    return `<div class="it"><div class="top"><div><b>${esc(it.n)}</b>${it.f?'<span class="tag">只限女性</span>':""}${it.d?`<small>包括：${esc(it.d)}</small>`:""}</div><div class="vs">${it.v.map(([m,pr],vi)=>{const p=P.get(pkKey(it.id,vi));return `<button type="button" data-id="${it.id}" data-v="${vi}" aria-pressed="${!!p}"><span>${dur(m)}${p&&p.qty>1?` ×${p.qty}`:""}</span><strong>${money(pr*(p?p.qty:1))}</strong></button>`}).join("")}</div></div>${selPs.map(p=>{const k=pkKey(it.id,p.v);return `<div class="qrow"><span>${dur(it.v[p.v][0])} 數量</span><span class="st"><button type="button" data-q="-1" data-k="${k}" aria-label="減少數量">－</button><b>${p.qty}</b><button type="button" data-q="1" data-k="${k}" aria-label="增加數量">＋</button></span></div>${!it.noAdd?`<div class="adds"><p>${selPs.length>1?`${dur(it.v[p.v][0])} `:""}加配附加項目（不另加時間）</p><div>${CONFIG.addons.map(([an,ap],ai)=>`<button type="button" data-add="${ai}" data-k="${k}" aria-pressed="${p.adds.has(ai)}">${esc(an)} +${money(ap)}</button>`).join("")}</div></div>`:""}`}).join("")}</div>`}).join("")}</div>`).join("");
   renderCart();
 }
 function renderCart(){
-  const parts=guests().map(g=>{const n=picks[g].size;return S.n===2?`${guestName(g)} ${n} 項`:`${n} 項`});
+  const parts=guests().map(g=>{const n=gCount(g);return S.n===2?`${guestName(g)} ${n} 項`:`${n} 項`});
   const any=guests().some(g=>picks[g].size);
   $("#cartList").textContent=any?`${parts.join(" · ")} · 約 ${dur(totMin())}`:"未選擇服務";
   $("#cartTotal").textContent=any?money(totPrice()):"";
@@ -589,13 +601,14 @@ function renderAside(){
   $("#asT").textContent=any?money(totPrice()):"—";
 }
 $("#guest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.g=+b.dataset.g;renderSvc()});
-$("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const P=picks[S.g],id=+b.dataset.id;
-  if(b.dataset.add!==undefined){const p=P.get(id),a=+b.dataset.add;p.adds.has(a)?p.adds.delete(a):p.adds.add(a)}
-  else{const v=+b.dataset.v;const p=P.get(id);if(p&&p.v===v)P.delete(id);else P.set(id,{v,adds:p?p.adds:new Set()})}
+$("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const P=picks[S.g];
+  if(b.dataset.q!==undefined){const k=b.dataset.k,p=P.get(k);if(!p)return;const nq=p.qty+(+b.dataset.q);if(nq<1)P.delete(k);else p.qty=Math.min(10,nq)}
+  else if(b.dataset.add!==undefined){const p=P.get(b.dataset.k),a=+b.dataset.add;p.adds.has(a)?p.adds.delete(a):p.adds.add(a)}
+  else{const k=pkKey(+b.dataset.id,+b.dataset.v);if(P.has(k))P.delete(k);else P.set(k,{id:+b.dataset.id,v:+b.dataset.v,qty:1,adds:new Set()})}
   S.time=null;$("#e2").textContent="";const y=window.scrollY;renderSvc();window.scrollTo(0,y)});
 $("#n2").addEventListener("click",()=>{
   for(const g of guests()) if(!picks[g].size){$("#e2").textContent=S.n===2?`請為${guestName(g)}選擇最少一項服務`:"請先選擇最少一項服務";if(S.n===2){S.g=g;renderSvc()}return}
-  if(totMin()>(CONFIG.closeHour-CONFIG.openHour)*60){$("#e2").textContent="所選療程時間過長，請減少項目";return}
+  if(totMin()>(CONFIG.closeHour-CONFIG.openHour)*60){$("#e2").textContent="所選療程時間過長，請減少項目或次數";return}
   go(3)});
 
 /* 3 時間 */
@@ -649,9 +662,16 @@ $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
 
 /* 4 資料 */
-const n4Label=()=>{$("#n4").textContent=$("#usePkg").checked?"提交套票預約":"前往繳付訂金"};
+let lastPkgSig="";
+const maxPkgN=()=>Math.max(1,svcQty(),S.n||1);
+const curPkgN=()=>$("#usePkg").checked?(maxPkgN()>1?(+$("#pkgN").value||svcQty()||S.n||1):1):0;
+const n4Label=()=>{$("#n4").textContent=$("#usePkg").checked?"提交套票預約":"前往繳付訂金";$("#pkgQtyWrap").classList.toggle("hidden",!$("#usePkg").checked||maxPkgN()<=1)};
 $("#usePkg").addEventListener("change",n4Label);
-function prep4(){fillMe();const L=okPkgs().reduce((a,k)=>a+k.left-k.pend,0);$("#pkgLeft").classList.toggle("hidden",L<=0);$("#pkgLeft").textContent=`您的套票尚餘 ${L} 次可用。`;
+$("#pkgN").addEventListener("change",n4Label);
+function prep4(){fillMe();
+  const q=svcQty()||S.n||1,mx=maxPkgN(),sig=`${S.n}:${q}`;
+  if(sig!==lastPkgSig){lastPkgSig=sig;$("#pkgN").innerHTML=Array.from({length:mx},(_,i)=>`<option value="${i+1}">${i+1} 次</option>`).join("");$("#pkgN").value=String(q)}
+  const L=okPkgs().reduce((a,k)=>a+k.left-k.pend,0);$("#pkgLeft").classList.toggle("hidden",L<=0);$("#pkgLeft").textContent=`您的套票尚餘 ${L} 次可用。`;
   $("#lead4").textContent=$("#nm").value&&$("#ph").value?"已為您填好上次的資料，請核對是否正確。":"以便我們聯絡您及核對訂金。";n4Label();$("#nmBwrap").classList.toggle("hidden",S.n!==2);$("#rNote").classList.toggle("hidden",!guests().some(g=>sel(g).some(s=>s.r)))}
 $("#f4").addEventListener("submit",e=>e.preventDefault());
 const phone=()=>$("#ph").value.replace(/\D/g,"");
@@ -671,17 +691,17 @@ $("#n4").addEventListener("click",async()=>{
   for(const g of guests()){const sx=g?$("#sxB").value:$("#sx").value;if(sx==="男"&&sel(g).some(s=>s.f)){$("#e4").textContent=(S.n===2?guestName(g)+" ":"")+"所選服務包括「只限女性」項目，請返回上一步更改服務。";return}}
   if(!$("#agree").checked){$("#e4").textContent="請先細閱並同意按摩須知";$("#agree").focus();return}
   $("#e4").textContent="";
-  const usePkg=$("#usePkg").checked;
-  if(!API){S.pkg=usePkg;go(usePkg?6:5);return}
-  const body={action:"hold",usePkg,n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:usePkg?0:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:"",note:"",email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
+  const usePkg=$("#usePkg").checked,pkgN=curPkgN();
+  if(!API){S.pkg=usePkg;S.pkgN=pkgN;go(usePkg?6:5);return}
+  const body={action:"hold",usePkg,pkgN,n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:usePkg?0:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:"",note:"",email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
   const sig=JSON.stringify(body);
   if(S.bid&&S.bidSig===sig){go(S.pkg?6:5);return}
   const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="正在為您保留時段…";
   try{
-    if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null;S.pkg=false}
+    if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null;S.pkg=false;S.pkgN=0}
     const j=await post(body);
-    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;avAt=0;meAt=0;saveMe();go(S.pkg?6:5);return}
-    if(j.error==="nopkg"){$("#e4").textContent="未能找到此電話號碼的有效套票。請確認電話號碼與購買套票時登記的相同，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。";return}
+    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;S.pkgN=j.pkg?(j.pkgN||pkgN):0;avAt=0;meAt=0;saveMe();go(S.pkg?6:5);return}
+    if(j.error==="nopkg"){$("#e4").textContent=`未能找到此電話號碼的有效套票（或剩餘次數不足扣 ${pkgN} 次）。請確認電話號碼與購買套票時登記的相同，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。`;return}
     const M={taken:"此時段剛被預約，請選擇其他時間。",pair:"當日暫未開放二人同行，請選擇其他日子。",past:"所選時間太接近現在，請選擇其他時間。",hours:"所選時間超出營業時間，請選擇其他時間。"};
     if(M[j.error]){await loadAvail(true).catch(()=>{});S.time=null;go(3);$("#e3").textContent=M[j.error];return}
     $("#e4").textContent="系統出現問題，請再試一次，或直接 WhatsApp 4645 8586。";
@@ -692,8 +712,8 @@ $("#n4").addEventListener("click",async()=>{
 /* 5 訂金 */
 const depAmt=()=>Math.min(totPrice(),CONFIG.depositPerPerson*S.n);
 const endTime=()=>{const [h,m]=S.time.split(":").map(Number);const t=h*60+m+totMin();return `${pad(Math.floor(t/60))}:${pad(t%60)}`};
-const line=s=>`${s.name}（${dur(s.min)}）${money(s.base)}${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]} ${money(a[1])}`).join("")}`;
-const msgLine=s=>`${s.name}（${dur(s.min)}）${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]}`).join("")}`;
+const line=s=>`${s.name}（${dur(s.unitMin)}）${s.qty>1?` × ${s.qty} `:""}${money(s.base)}${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]} ${money(a[1])}`).join("")}`;
+const msgLine=s=>`${s.name}（${dur(s.unitMin)}）${s.qty>1?` × ${s.qty}`:""}${s.d?`\n　（${s.d}）`:""}${s.adds.map(a=>`\n　+ ${a[0]}`).join("")}`;
 function msgSvcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "+$("#nmB").value.trim():" "+$("#nm").value.trim()}】\n`:"")+sel(g).map(msgLine).join("\n")).join("\n")}
 function svcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "+$("#nmB").value.trim():" "+$("#nm").value.trim()}】\n`:"")+sel(g).map(line).join("\n")).join("\n")}
 const suggestRef=()=>`${S.day.getDate()} ${MON[S.day.getMonth()]} ${$("#nm").value.trim()} ${phone().slice(-4)}`;
@@ -746,7 +766,7 @@ function buildMsg(){
     "💆 服務：",msgSvcText(),
     `📅 日期：${fmtDate(S.day)}`,
     `⏰ 時間：${S.time} – ${endTime()}`,
-    ...(S.pkg?["","🎫 使用套票（毋須訂金）",""]:[`💵 總價：${money(totPrice())}`,
+    ...(S.pkg?["",`🎫 使用套票（扣 ${S.pkgN||S.n} 次，毋須訂金）`,""]:[`💵 總價：${money(totPrice())}`,
     "",
     `💰 已付訂金：${money(depAmt())}（${CONFIG.payments[pmSel].label}）`,
     `🧾 付款備註：${$("#ref").value.trim()}`,
@@ -758,7 +778,7 @@ function renderMsg(){
   $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}`;
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
-$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
+$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false,pkgN:0});lastPkgSig="";$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
 
 /* 熟客：登入憑證同上次填過嘅資料只放喺客人部機；預約紀錄同套票每次由後台讀 */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -814,7 +834,7 @@ function vApply(){const a=LS.get("sbj_me")||{},v=$("#lP")?$("#lP").value:a.phone
     catch(x){er.textContent=NET}finally{b.disabled=false;b.textContent="下一步"}}}
 function vWait(note){const ph=telOf(TOK.split(".")[0]),m=["申請熟客登入：","",`🔑 申請編號：${ME.code}`,`👤 稱呼：${ME.name}`,`📱 登記電話：${ph}`,"","請幫我開通，謝謝！"].join("\n");
   show(`<h2>最後一步：WhatsApp 確認</h2><p class="lead">請按綠色按鈕，以 WhatsApp 傳送申請。本店核對後便會開通。</p><p class="s">申請編號</p><p class="code">${esc(ME.code)}</p><ol class="ol"><li><b>請使用登記電話 ${esc(ph)} 的 WhatsApp 傳送</b>，否則我們無法核對。</li><li>開通後返回本頁，即會自動登入。</li></ol><div class="done-actions"><a class="btn wa" href="https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}" target="_blank" rel="noopener">用 WhatsApp 傳送申請</a><button type="button" class="btn" data-m="retry">查看是否已開通</button></div><p class="err">${esc(note||"")}</p><div class="nav">${back}<button type="button" class="btn" data-m="restart">重新申請</button></div>`)}
-const ST={"待付訂金":"待付訂金","已付訂金（待核對）":"核對中","套票（待確認）":"核對中","已確認":"已確認"};
+const ST={"待付訂金":"待付訂金","已付訂金（待核對）":"核對中","套票（待確認）":"核對中","已確認":"已確認","已完成":"已完成"};
 const dOf=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const svcOf=s=>s.replace(/ ?\$\d+(?=\s|$)/gm,"");
 function vMe(){const p=ME.me.phone,H=meAll?ME.past:ME.past.slice(0,6);
@@ -829,8 +849,8 @@ function rebook(b){let g=0,cur=null,lost=false;picks.forEach(p=>p.clear());
   b.svc.split("\n").forEach(l=>{if(/^【客A/.test(l)){g=0;cur=null;return}if(/^【客B/.test(l)){g=1;cur=null;return}if(!l.trim()||/^[\s　]*（/.test(l))return;
     const a=l.match(/^[\s　]*[+＋]\s*(.+?)(?:\s*\$\d+)?\s*$/);
     if(a&&/^[\s　+＋]/.test(l)){const i=CONFIG.addons.findIndex(x=>x[0]===a[1]);if(cur&&i>=0&&!cur.no)cur.p.adds.add(i);else lost=true;return}
-    cur=null;const m=l.match(/^(.+?)（(\d+) 分鐘）(?:\s*\$\d+)?\s*$/),it=m&&ITEMS.find(x=>x.n===m[1].trim()),v=it?it.v.findIndex(x=>x[0]===+m[2]):-1;
-    if(v<0||picks[g].has(it.id)){lost=true;return}const p={v,adds:new Set()};picks[g].set(it.id,p);cur={p,no:it.noAdd}});
+    cur=null;const m=l.match(/^(.+?)（(\d+) 分鐘）(?:\s*[×x]\s*(\d+))?(?:\s*\$\d+)?\s*$/),it=m&&ITEMS.find(x=>x.n===m[1].trim()),v=it?it.v.findIndex(x=>x[0]===+m[2]):-1,qty=m&&m[3]?Math.max(1,+m[3]):1;
+    if(v<0){lost=true;return}const k=pkKey(it.id,v),ex=picks[g].get(k),p=ex?{id:it.id,v,qty:ex.qty+qty,adds:ex.adds}:{id:it.id,v,qty,adds:new Set()};picks[g].set(k,p);cur={p,no:it.noAdd}});
   return lost}
 function fresh(){if(S.step===6)Object.assign(S,{bid:null,bidSig:null,hold:null,pkg:false})}   // 已完成嘅單唔可以俾新預約取消
 $("#meBtn").addEventListener("click",()=>meOpen()?go(S.step):openMe());
