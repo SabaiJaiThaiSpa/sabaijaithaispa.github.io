@@ -234,11 +234,7 @@ textarea{min-height:80px;resize:vertical}
       <p class="hint">本店服務只限 18 歲或以上人士。</p>
       <div class="pkgbox">
         <label class="chk"><input type="checkbox" id="usePkg"> 🎫 我已購買套票，今次使用套票（毋須繳付訂金）</label>
-        <div class="hidden" id="pkgQtyWrap" style="margin:10px 0 0 32px">
-          <label for="pkgN" style="margin:0 0 4px;font-size:14px">今次使用套票次數</label>
-          <select id="pkgN" style="width:auto;min-width:120px;min-height:40px;padding:6px 10px"></select>
-        </div>
-        <p class="hint hidden" id="pkgLeft" style="font-weight:700;color:var(--ink)"></p>
+        <p class="hint hidden" id="pkgLeft" style="font-weight:700;color:var(--ink);white-space:pre-line"></p>
         <p class="hint">請填寫購買套票時登記的電話號碼。如需改期，請於 24 小時前以 WhatsApp 通知。</p>
       </div>
       <label class="chk" style="margin-top:18px;font-weight:500"><input type="checkbox" id="keep" checked> 在此裝置記住我的資料，下次毋須重新填寫（共用裝置請取消勾選）</label>
@@ -400,7 +396,7 @@ main.wrap{grid-template-columns:minmax(0,1fr) 224px;gap:0 18px}
 }
 </style>
   <!-- 預約摘要（只在電腦版面顯示） -->
-  <aside class="aside" aria-label="預約摘要"><h2>您的預約</h2><dl id="asL"></dl><div class="tot"><span>總價</span><b id="asT"></b></div></aside>
+  <aside class="aside" aria-label="預約摘要"><h2>您的預約</h2><dl id="asL"></dl><div class="tot"><span id="asTl">總價</span><b id="asT"></b></div></aside>
 </main>
 
 <style>
@@ -599,7 +595,8 @@ function renderCart(){
 function renderAside(){
   const any=guests().some(g=>picks[g].size);
   $("#asL").innerHTML=[["人數",S.n===2?"二人同行":S.n?"單人":"—"],["服務",any?guests().filter(g=>picks[g].size).map(g=>(S.n===2?`【${guestName(g)}】\n`:"")+sel(g).map(msgLine).join("\n")).join("\n"):"—"],["時長",any?dur(totMin()):"—"],["日期",S.day?fmtDate(S.day):"—"],["時間",S.day&&S.time?`${S.time} – ${endTime()}`:"—"]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
-  $("#asT").textContent=any?money(totPrice()):"—";
+  const pv=any&&S.step>=4&&$("#usePkg").checked?(S.step===6&&S.pkg?{due:S.due}:pkgView()):null,du=pv&&pv.due!=null&&!(pv.r&&pv.r.short);
+  $("#asT").textContent=any?money(du?pv.due:totPrice()):"—";$("#asTl").textContent=du?"現場應付":"總價";
 }
 $("#guest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.g=+b.dataset.g;renderSvc()});
 $("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const P=picks[S.g];
@@ -663,16 +660,39 @@ $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
 
 /* 4 資料 */
-let lastPkgSig="";
-const maxPkgN=()=>Math.max(1,svcQty(),S.n||1);
-const curPkgN=()=>$("#usePkg").checked?(maxPkgN()>1?(+$("#pkgN").value||svcQty()||S.n||1):1):0;
-const n4Label=()=>{$("#n4").textContent=$("#usePkg").checked?"提交套票預約":"前往繳付訂金";$("#pkgQtyWrap").classList.toggle("hidden",!$("#usePkg").checked||maxPkgN()<=1)};
-$("#usePkg").addEventListener("change",n4Label);
-$("#pkgN").addEventListener("change",n4Label);
+/* 同 Code.gs 嗰份要一樣 */
+function pkgMatch(U, K) {
+  var t = U.map(function () { return 0; }), use = {}, saved = 0, short = false;
+  var at = function (k, g) { return k.cov.items.map(function (c) { for (var i = 0; i < U.length; i++) if (U[i].g === g && U[i].n === c[0] && U[i].m === c[1]) return i; return -1; }); };
+  var room = function (i) { return i < 0 ? 0 : U[i].q - t[i]; };
+  K = K.filter(function (k) { return k.cov && k.avail > 0; });
+  K.forEach(function (k) {
+    var av = k.avail;
+    [0, 1].forEach(function (g) {
+      var ix = at(k, g);
+      (k.cov.all ? [ix] : ix.map(function (i) { return [i]; })).forEach(function (l) {
+        var x = Math.min.apply(null, l.map(room).concat(av)); if (x <= 0) return;
+        l.forEach(function (i) { t[i] += x; saved += x * U[i].p; });
+        av -= x; use[k.id] = (use[k.id] || 0) + x;
+      });
+    });
+  });
+  K.forEach(function (k) { [0, 1].forEach(function (g) { var r = at(k, g).map(room); if (k.cov.all ? Math.min.apply(null, r) > 0 : Math.max.apply(null, r) > 0) short = true; }); });
+  return { t: t, use: use, saved: saved, short: short };
+}
+const pkgItems=()=>guests().flatMap(g=>sel(g).map(x=>({g,n:x.name,m:x.unitMin,q:x.qty,p:x.base/x.qty})));
+/* 已登入嘅熟客：預先計邊啲療程變 $0。未登入就提交後由後台計 */
+function pkgView(){const K=okPkgs().filter(k=>!k.exp||!S.day||k.exp>=ymd(S.day)).sort((a,b)=>(a.exp||"9")<(b.exp||"9")?-1:1);if(!K.length||!$("#ph").value||!ME||telOf(ME.me.phone).replace(/\D/g,"")!==phone())return null;
+  const U=pkgItems(),r=pkgMatch(U,K.map(k=>({id:k.id,cov:k.cov,avail:k.left-k.pend}))),n=Object.values(r.use).reduce((a,x)=>a+x,0);
+  return {K,U,r,n,due:n?totPrice()-r.saved:null,old:!n&&K.some(k=>!k.cov)}}
+function pkgHint(){const on=$("#usePkg").checked,v=pkgView(),L=v?v.K.reduce((a,k)=>a+k.left-k.pend,0):0;let t="";
+  if(on&&v&&v.n)t=v.r.short?"套票剩餘次數不足以使用於所有療程，請減少數量，或取消勾選「使用套票」。":v.U.map((u,i)=>v.r.t[i]?`${u.n}（${dur(u.m)}）${u.q>1?" × "+u.q:""}：$0`:"").filter(Boolean).join("\n")+`\n扣套票 ${v.n} 次，現場應付 ${money(v.due)}`;
+  else if(on&&v&&!v.old)t="您的套票不包括所選療程（療程及時長須相同）。請返回更改服務，或取消勾選「使用套票」。";
+  else if(L>0)t=`您的套票尚餘 ${L} 次可用。`;
+  $("#pkgLeft").classList.toggle("hidden",!t);$("#pkgLeft").textContent=t}
+const n4Label=()=>{$("#n4").textContent=$("#usePkg").checked?"提交套票預約":"前往繳付訂金";pkgHint();renderAside()};
+$("#usePkg").addEventListener("change",n4Label);$("#ph").addEventListener("input",()=>{if(ME)n4Label()});
 function prep4(){fillMe();
-  const q=svcQty()||S.n||1,mx=maxPkgN(),sig=`${S.n}:${q}`;
-  if(sig!==lastPkgSig){lastPkgSig=sig;$("#pkgN").innerHTML=Array.from({length:mx},(_,i)=>`<option value="${i+1}">${i+1} 次</option>`).join("");$("#pkgN").value=String(q)}
-  const L=okPkgs().reduce((a,k)=>a+k.left-k.pend,0);$("#pkgLeft").classList.toggle("hidden",L<=0);$("#pkgLeft").textContent=`您的套票尚餘 ${L} 次可用。`;
   $("#lead4").textContent=$("#nm").value&&$("#ph").value?"已為您填好上次的資料，請核對是否正確。":"以便我們聯絡您及核對訂金。";n4Label();$("#nmBwrap").classList.toggle("hidden",S.n!==2);$("#rNote").classList.toggle("hidden",!guests().some(g=>sel(g).some(s=>s.r)))}
 $("#f4").addEventListener("submit",e=>e.preventDefault());
 const phone=()=>$("#ph").value.replace(/\D/g,"");
@@ -692,17 +712,18 @@ $("#n4").addEventListener("click",async()=>{
   for(const g of guests()){const sx=g?$("#sxB").value:$("#sx").value;if(sx==="男"&&sel(g).some(s=>s.f)){$("#e4").textContent=(S.n===2?guestName(g)+" ":"")+"所選服務包括「只限女性」項目，請返回上一步更改服務。";return}}
   if(!$("#agree").checked){$("#e4").textContent="請先細閱並同意按摩須知";$("#agree").focus();return}
   $("#e4").textContent="";
-  const usePkg=$("#usePkg").checked,pkgN=curPkgN();
-  if(!API){S.pkg=usePkg;S.pkgN=pkgN;go(usePkg?6:5);return}
-  const body={action:"hold",usePkg,pkgN,n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:usePkg?0:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:"",note:"",email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
+  const usePkg=$("#usePkg").checked,pkgN=usePkg?Math.min(20,svcQty()||S.n):0;
+  if(!API){S.pkg=usePkg;S.pkgN=pkgN;S.due=null;go(usePkg?6:5);return}
+  const body={action:"hold",usePkg,pkgN,items:usePkg?pkgItems().map(({g,n,m,q})=>({g,n,m,q})):undefined,n:S.n,date:ymd(S.day),time:S.time,durMin:totMin(),total:totPrice(),deposit:usePkg?0:depAmt(),name:$("#nm").value.trim(),nameB:S.n===2?$("#nmB").value.trim():"",phone:$("#ph").value.trim(),services:svcText(),pressure:"",note:"",email:$("#em").value.trim(),gender:S.n===2?`客A ${$("#sx").value}｜客B ${$("#sxB").value}`:$("#sx").value,age:S.n===2?`客A ${$("#ag").value}｜客B ${$("#agB").value}`:$("#ag").value,agree:$("#agree").checked};
   const sig=JSON.stringify(body);
   if(S.bid&&S.bidSig===sig){go(S.pkg?6:5);return}
   const btn=$("#n4"),old=btn.textContent;btn.disabled=true;btn.textContent="正在為您保留時段…";
   try{
-    if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null;S.pkg=false;S.pkgN=0}
+    if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null;S.pkg=false;S.pkgN=0;S.due=null}
     const j=await post(body);
-    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;S.pkgN=j.pkg?(j.pkgN||pkgN):0;avAt=0;meAt=0;saveMe();go(S.pkg?6:5);return}
-    if(j.error==="nopkg"){$("#e4").textContent=`未能找到此電話號碼的有效套票（或剩餘次數不足扣 ${pkgN} 次）。請確認電話號碼與購買套票時登記的相同，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。`;return}
+    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;S.pkgN=j.pkg?(j.pkgN||pkgN):0;S.due=j.pkg&&j.due!=null?j.due:null;avAt=0;meAt=0;saveMe();go(S.pkg?6:5);return}
+const PE={nopkg:"未能找到此電話號碼的有效套票，或套票次數已用完。請確認電話號碼與購買套票時登記的相同，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。",pkgitem:"您的套票不包括所選療程（療程及時長須相同）。請返回更改服務，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。",pkgleft:"套票剩餘次數不足以使用於所有療程。請返回減少數量，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。"};
+    if(PE[j.error]){$("#e4").textContent=PE[j.error];return}
     const M={taken:"此時段剛被預約，請選擇其他時間。",pair:"當日暫未開放二人同行，請選擇其他日子。",past:"所選時間太接近現在，請選擇其他時間。",hours:"所選時間超出營業時間，請選擇其他時間。"};
     if(M[j.error]){await loadAvail(true).catch(()=>{});S.time=null;go(3);$("#e3").textContent=M[j.error];return}
     $("#e4").textContent="系統出現問題，請再試一次，或直接 WhatsApp 4645 8586。";
@@ -767,7 +788,7 @@ function buildMsg(){
     "💆 服務：",msgSvcText(),
     `📅 日期：${fmtDate(S.day)}`,
     `⏰ 時間：${S.time} – ${endTime()}`,
-    ...(S.pkg?["",`🎫 使用套票（扣 ${S.pkgN||S.n} 次，毋須訂金）`,""]:[`💵 總價：${money(totPrice())}`,
+    ...(S.pkg?["",`🎫 使用套票（扣 ${S.pkgN||S.n} 次，毋須訂金）`,S.due!=null?`💵 現場應付：${money(S.due)}`:null,""]:[`💵 總價：${money(totPrice())}`,
     "",
     `💰 已付訂金：${money(depAmt())}（${CONFIG.payments[pmSel].label}）`,
     `🧾 付款備註：${$("#ref").value.trim()}`,
@@ -776,10 +797,10 @@ function buildMsg(){
 function renderMsg(){
   $("#regPh").textContent=$("#ph").value.trim();
   $("#shot").classList.toggle("hidden",!!S.pkg);$("#attIc").textContent=S.pkg?"📱":"📎";
-  $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}`;
+  $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。${S.due>0?`套票以外的項目為 ${money(S.due)}，於到店時支付。`:""}`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}`;
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
-$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false,pkgN:0});lastPkgSig="";$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
+$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false,pkgN:0,due:null});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
 
 /* 熟客：登入憑證同上次填過嘅資料只放喺客人部機；預約紀錄同套票每次由後台讀 */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
