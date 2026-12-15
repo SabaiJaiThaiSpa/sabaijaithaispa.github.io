@@ -51,6 +51,21 @@ header .meb{background:#f6ecdc;border-color:#f6ecdc;color:#3b2a20;font-weight:70
 </header>
 
 <style>
+/* 舖頭相：只喺第 1 步顯示；手機左右掃，電腦一排 */
+.shots{display:flex;gap:10px;margin:18px auto 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.shots::-webkit-scrollbar{display:none}
+.shots img{display:block;flex:none;width:74%;height:210px;object-fit:cover;border-radius:14px;scroll-snap-align:center;background:var(--sand)}
+.shots.hidden,body:has(main.me) .shots{display:none}
+@media(min-width:640px){.shots{display:grid;grid-template-columns:1.7fr 1fr 1fr 1.25fr;gap:12px;margin-top:24px}.shots img{width:100%;height:clamp(150px,21vw,250px)}}
+</style>
+<div class="wrap shots" id="shots" role="region" aria-label="店舖相片" tabindex="0">
+  <img src="photo-room.jpg" width="1200" height="923" alt="按摩房間，設有兩張按摩床">
+  <img src="photo-herbal.jpg" width="900" height="900" alt="草藥球、毛巾及按摩木棒">
+  <img src="photo-bed.jpg" width="900" height="768" alt="按摩床上的毛巾及更換衣物">
+  <img src="photo-brand.jpg" width="900" height="651" alt="Sabai Jai Thai Spa 標誌">
+</div>
+
+<style>
 .steps{display:flex;gap:6px;margin:24px 0 6px;padding:0;list-style:none}
 .steps li{flex:1 1 0}
 .steps button{width:100%;text-align:start;background:none;border:0;border-top:3px solid var(--line);padding:8px 0 0;font-size:13px;color:var(--soft)}
@@ -492,7 +507,7 @@ function go(n){
   if(n===5&&S.pkg)n=4;
   S.step=n;
   document.querySelectorAll("[data-step]").forEach(s=>s.classList.toggle("hidden",+s.dataset.step!==n));
-  $("main").classList.toggle("solo",n>4);
+  $("main").classList.toggle("solo",n>4);$("#shots").classList.toggle("hidden",n!==1);
   renderSteps();window.scrollTo({top:0,behavior:"smooth"});
   if(n===2) renderSvc();
   if(n===3) renderDays();
