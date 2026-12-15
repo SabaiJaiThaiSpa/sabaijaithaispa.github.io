@@ -118,8 +118,8 @@ header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px s
     <div class="guest hidden" id="guest"></div>
     <nav class="cats" id="cats"></nav>
     <div id="svc"></div>
-    <p class="err" id="e2"></p>
     <div class="cart">
+      <p class="err" id="e2"></p>
       <div class="info"><span id="cartList">未選擇服務</span><b id="cartTotal"></b></div>
       <div class="acts"><button class="btn" data-back>上一步</button><button class="btn main" id="n2">下一步</button></div>
     </div>
@@ -281,7 +281,7 @@ textarea{min-height:80px;resize:vertical}
   <section class="card hidden" data-step="6">
     <h2>最後一步：WhatsApp 確認</h2>
     <p class="lead" id="lead6"></p>
-    <pre class="msg" id="msg"></pre>
+    <div class="fin"><pre class="msg" id="msg"></pre><div>
     <div class="attach"><span class="ic" aria-hidden="true" id="attIc">📎</span><p><span id="shot"><b>⚠️ 請記得傳送付款截圖！</b><br>開啟 WhatsApp 並傳送訊息後，請按 📎 或 ＋ 附上轉帳截圖。收到訊息及截圖後，預約方會確認。<br></span><b>📱 請使用登記電話 <span id="regPh"></span> 的 WhatsApp 傳送</b>，否則我們將無法確認預約。</p></div>
     <div class="done-actions">
       <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">
@@ -290,9 +290,52 @@ textarea{min-height:80px;resize:vertical}
       </a>
       <button class="btn" id="copy">複製訊息</button>
     </div>
+    </div></div>
     <div class="nav"><button class="btn" data-back>上一步</button><button class="btn" id="again">再次預約</button></div>
     <p class="waNum">如未能開啟 WhatsApp，請複製訊息並自行傳送至 4645 8586。</p>
   </section>
+<style>
+.aside{display:none}
+.cart .err{margin:0;flex-basis:100%;min-height:0}.cart .err:empty{display:none}
+/* 電腦版面：橫向頁頭、右邊預約摘要；手機維持單欄 */
+@media(min-width:960px){
+.wrap{max-width:1180px;padding:0 28px}
+body{display:flex;flex-direction:column;min-height:100vh}
+header{padding:18px 0}
+header .wrap{display:grid;grid-template-columns:auto 1fr auto;gap:24px;text-align:start}
+header .logo{width:112px}
+header p{font-size:17px}
+header .notice{margin:0;padding:9px 20px}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 28px;align-items:start;align-content:start;flex:1;width:100%}
+.steps{grid-column:1/-1;margin-top:28px}
+.steps button{font-size:15px}
+main>section{grid-column:1;grid-row:2}
+main.solo>section{grid-column:1/-1}
+main.solo .aside{display:none}
+.aside{display:block;grid-column:2;grid-row:2;position:sticky;top:20px;margin:14px 0 28px;padding:22px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:16px}
+.aside h2{font-size:19px;margin-bottom:12px}
+.aside dl{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px 12px;margin:0;font-size:15px}
+.aside dt{color:var(--soft)}
+.aside dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.aside .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding-top:14px;border-top:1px dashed var(--gold)}
+.aside .tot b{font-size:26px;color:var(--brown)}
+.cart .info{display:none}
+.cart .acts{width:100%;justify-content:space-between}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
+.days button{width:auto}
+.days button:first-child{grid-column-start:var(--c,auto)}
+.days .empty{grid-column:1/-1}
+.times{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.who button{padding:30px 26px}
+.pay{gap:32px}
+.fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.fin .attach{margin-top:0}
+.who button:hover,.vs button:hover,.adds button:hover,.times button:hover,.days button:not(:disabled):hover,.btn:hover{border-color:var(--gold)}
+footer .wrap{justify-content:space-between}
+}
+</style>
+  <!-- 預約摘要（只在電腦版面顯示） -->
+  <aside class="aside" aria-label="預約摘要"><h2>您的預約</h2><dl id="asL"></dl><div class="tot"><span>總價</span><b id="asT"></b></div></aside>
 </main>
 
 <style>
@@ -378,12 +421,14 @@ function go(n){
   if(n===5&&S.pkg)n=4;
   S.step=n;
   document.querySelectorAll("[data-step]").forEach(s=>s.classList.toggle("hidden",+s.dataset.step!==n));
+  $("main").classList.toggle("solo",n>4);
   renderSteps();window.scrollTo({top:0,behavior:"smooth"});
   if(n===2) renderSvc();
   if(n===3) renderDays();
   if(n===4) prep4();
   if(n===5) renderPay();
   if(n===6) renderMsg();
+  renderAside();
 }
 document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>go(S.step===6&&S.pkg?4:S.step-1)));
 
@@ -413,7 +458,7 @@ function renderPairInfo(){
 }
 renderPairInfo();loadAvail().catch(()=>{});
 $("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.n=+b.dataset.n;S.g=0;S.day=null;S.time=null;
-  $("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#pairDays").classList.toggle("hidden",S.n!==2);$("#e1").textContent=""});
+  $("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#pairDays").classList.toggle("hidden",S.n!==2);$("#e1").textContent="";renderAside()});
 $("#n1").addEventListener("click",async()=>{if(!S.n){$("#e1").textContent="請選擇單人或二人同行";return}
   if(S.n===2&&API&&!AV){try{await loadAvail()}catch(e){$("#e1").textContent="未能連接預約系統，請稍後再試或以 WhatsApp 聯絡我們";return}}
   if(S.n===2&&!pairList().length){$("#e1").textContent="暫未開放二人同行日子，請以 WhatsApp 查詢";return}go(2)});
@@ -438,6 +483,12 @@ function renderCart(){
   const any=guests().some(g=>picks[g].size);
   $("#cartList").textContent=any?`${parts.join(" · ")} · 約 ${dur(totMin())}`:"未選擇服務";
   $("#cartTotal").textContent=any?money(totPrice()):"";
+  renderAside();
+}
+function renderAside(){
+  const any=guests().some(g=>picks[g].size);
+  $("#asL").innerHTML=[["人數",S.n===2?"二人同行":S.n?"單人":"—"],["服務",any?guests().filter(g=>picks[g].size).map(g=>(S.n===2?`【${guestName(g)}】\n`:"")+sel(g).map(msgLine).join("\n")).join("\n"):"—"],["時長",any?dur(totMin()):"—"],["日期",S.day?fmtDate(S.day):"—"],["時間",S.day&&S.time?`${S.time} – ${endTime()}`:"—"]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("#asT").textContent=any?money(totPrice()):"—";
 }
 $("#guest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.g=+b.dataset.g;renderSvc()});
 $("#svc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const P=picks[S.g],id=+b.dataset.id;
@@ -473,10 +524,10 @@ function renderDays(){
   const list=S.n===2?days.filter(dayOpen):days;
   if(S.day&&!dayOpen(S.day)){S.day=null;S.time=null}
   if(S.day&&S.time&&!slotsFor(S.day).includes(S.time))S.time=null;
-  $("#days").innerHTML=list.length?list.map(d=>{const i=days.indexOf(d);return `<button type="button" data-i="${i}" aria-pressed="${!!S.day&&+S.day===+d}" ${dayOpen(d)?"":"disabled"}><small>${+d===+today?"今天":"星期"+WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${d.getMonth()+1}月</small></button>`}).join(""):`<p class="empty">暫未開放二人同行日子，請以 WhatsApp 4645 8586 查詢。</p>`;
+  $("#days").innerHTML=list.length?list.map(d=>{const i=days.indexOf(d);return `<button type="button" data-i="${i}"${S.n!==2&&i===0?` style="--c:${d.getDay()+1}"`:""} aria-pressed="${!!S.day&&+S.day===+d}" ${dayOpen(d)?"":"disabled"}><small>${+d===+today?"今天":"星期"+WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${d.getMonth()+1}月</small></button>`}).join(""):`<p class="empty">暫未開放二人同行日子，請以 WhatsApp 4645 8586 查詢。</p>`;
   renderTimes();
 }
-function renderTimes(){$("#times").innerHTML=S.day?slotsFor(S.day).map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}</button>`).join(""):""}
+function renderTimes(){$("#times").innerHTML=S.day?slotsFor(S.day).map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}</button>`).join(""):"";renderAside()}
 $("#days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.day=days[+b.dataset.i];S.time=null;renderDays();$("#e3").textContent=""});
 $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.time=b.dataset.t;renderTimes();$("#e3").textContent=""});
 $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
