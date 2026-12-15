@@ -1,0 +1,15 @@
+{
+  "name": "Sabai Jai 網上預約",
+  "short_name": "Sabai Jai",
+  "lang": "zh-HK",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#faf5ec",
+  "theme_color": "#3b2a20",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
