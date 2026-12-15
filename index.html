@@ -126,13 +126,28 @@ header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px s
   </section>
 
 <style>
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.days button{flex:none;width:72px;min-height:74px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;display:grid;place-items:center;line-height:1.25;padding:8px 0}
-.days button small{font-size:12px;color:var(--soft)}
-.days button b{font-size:22px}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.calh b{font-size:19px}
+.calh button{width:46px;height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;font-size:20px;line-height:1}
+.calh button:disabled{opacity:.3;cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:14px;color:var(--soft)}
+.legend li{display:flex;align-items:center;gap:7px}
+.dot{display:block;width:10px;height:10px;border-radius:50%;background:#3f9d62}
+.dot.few{background:#e0a21b}
+.dot.full{background:light-dark(#b9b0a6,#6d6259)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.days i{font-style:normal;text-align:center;font-size:13px;color:var(--soft);padding-bottom:2px}
+.days button{min-height:56px;border:1.5px solid var(--line);background:var(--bg);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;line-height:1.1;padding:4px 0}
+.days button b{font-size:18px;font-weight:700}
+.days button small{font-size:11px;line-height:10px}
 .days button[aria-pressed=true]{background:var(--dark);color:#f6ecdc;border-color:var(--dark)}
-.days button[aria-pressed=true] small{color:#d9c6a8}
-.days button:disabled{opacity:.35;cursor:not-allowed}
+.days button.full{background:var(--sand);border-color:transparent;color:var(--soft);cursor:not-allowed}
+.days button.full b{font-weight:400}
+.days button.out{background:none;border-color:transparent;color:var(--soft);opacity:.45;cursor:default}
+.days button.out b{font-weight:400}
+.days .empty{grid-column:1/-1}
+.dayt{font-size:17px;margin:22px 0 0}
+.dayt+.times{margin-top:10px}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:18px}
 .times button{min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px}
 .times button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1d14;font-weight:700}
@@ -142,7 +157,9 @@ header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px s
   <section class="card hidden" data-step="3">
     <h2>選擇日期及時間</h2>
     <p class="lead" id="hoursNote"></p>
+    <div id="calTop"></div>
     <div class="days" id="days"></div>
+    <h3 class="dayt hidden" id="dayT"></h3>
     <div class="times" id="times"></div>
     <p class="err" id="e3"></p>
     <div class="nav"><button class="btn" data-back>上一步</button><button class="btn main" id="n3">下一步</button></div>
@@ -298,7 +315,7 @@ textarea{min-height:80px;resize:vertical}
 .aside{display:none}
 .cart .err{margin:0;flex-basis:100%;min-height:0}.cart .err:empty{display:none}
 /* 電腦版面：橫向頁頭、右邊預約摘要；手機維持單欄 */
-@media(min-width:960px){
+@media(min-width:640px){
 .wrap{max-width:1180px;padding:0 28px}
 body{display:flex;flex-direction:column;min-height:100vh}
 header{padding:18px 0}
@@ -321,17 +338,27 @@ main.solo .aside{display:none}
 .aside .tot b{font-size:26px;color:var(--brown)}
 .cart .info{display:none}
 .cart .acts{width:100%;justify-content:space-between}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
-.days button{width:auto}
-.days button:first-child{grid-column-start:var(--c,auto)}
-.days .empty{grid-column:1/-1}
+.days{gap:8px}
+.days button{min-height:70px}
+.days button b{font-size:20px}
+.days button small{font-size:12px}
 .times{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .who button{padding:30px 26px}
 .pay{gap:32px}
 .fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
 .fin .attach{margin-top:0}
-.who button:hover,.vs button:hover,.adds button:hover,.times button:hover,.days button:not(:disabled):hover,.btn:hover{border-color:var(--gold)}
+.who button:hover,.vs button:hover,.adds button:hover,.times button:hover,.days button:not(:disabled):hover,.calh button:not(:disabled):hover,.btn:hover{border-color:var(--gold)}
 footer .wrap{justify-content:space-between}
+}
+@media(min-width:640px) and (max-width:959px){
+.wrap{padding:0 20px}
+header p{font-size:15px}
+header .wrap{gap:16px}
+main.wrap{grid-template-columns:minmax(0,1fr) 224px;gap:0 18px}
+.aside{padding:16px}
+.card{padding:22px}
+.days{gap:5px}
+.days button{min-height:60px}
 }
 </style>
   <!-- 預約摘要（只在電腦版面顯示） -->
@@ -371,6 +398,9 @@ const CONFIG = {
   daysAhead: 30,
   // 附加項目（跟 Fresha「附加項目 Upgrade」，唔加時間）
   addons: [["刮痧",78],["耳燭／肚燭",78],["磁叉",88],["草球",98],["刮痧拔罐機",98],["孕婦按摩",100]],
+  // 剩低幾多時段先算「大量空檔」：當日可約時段 ÷ 全日無預約時嘅時段；細過呢個比例就係黃點
+  fewRatio: 0.5,
+  // 附加項目同服務選單由後台提供（店主後台「療程」頁改），連接到後台後下面呢份唔會用到
   // 服務選單（跟 Fresha 2026-12-12）：v = [[分鐘, 價錢]]；f = 只限女性；r = 療程後提示；noAdd = 唔可以加附加項目
   menu: [
     {cat:"【冬日限定】", items:[{n:"人手淋巴按摩 + 薑療", v:[[80,678]]}]},
@@ -408,7 +438,7 @@ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const fmtDate=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（星期${WD[d.getDay()]}）`;
 const STEPS=["人數","服務","時間","資料","訂金","確認"];
 
-const ITEMS=[];CONFIG.menu.forEach(g=>g.items.forEach(it=>{it.id=ITEMS.length;ITEMS.push(it)}));
+let ITEMS=[];const idx=()=>{ITEMS=[];CONFIG.menu.forEach(g=>g.items.forEach(it=>{it.id=ITEMS.length;ITEMS.push(it)}))};idx();
 const S={step:1,n:0,g:0,day:null,time:null,maxStep:1};
 const picks=[new Map(),new Map()]; // guest -> Map(itemId -> {v, adds:Set})
 
@@ -436,7 +466,21 @@ document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",(
 const today=new Date();today.setHours(0,0,0,0);
 /* 後台 */
 const API=CONFIG.api;
-let AV=null,avAt=0,avP=null;
+let AV=null,avAt=0,avP=null,menuKey="",menuMsg="";
+/* 後台療程有更新：已選嘅項目如果名、時長、價錢都冇變就保留，否則請客人再揀 */
+function useMenu(m){
+  if(!m||!m.menu||S.step>4||S.bid)return;
+  const k=JSON.stringify(m);if(k===menuKey)return;menuKey=k;
+  const old=picks.map(P=>[...P].map(([id,p])=>({n:ITEMS[id].n,v:ITEMS[id].v[p.v],a:[...p.adds].map(i=>CONFIG.addons[i])})));
+  CONFIG.menu=JSON.parse(JSON.stringify(m.menu));CONFIG.addons=m.addons;idx();let lost=false;
+  const same=(x,y)=>x[0]===y[0]&&x[1]===y[1];
+  old.forEach((l,g)=>{picks[g].clear();l.forEach(o=>{
+    const it=ITEMS.find(x=>x.n===o.n&&x.v.some(v=>same(v,o.v)));if(!it){lost=true;return}
+    const adds=new Set();o.a.forEach(a=>{const i=CONFIG.addons.findIndex(x=>same(x,a));if(i<0||it.noAdd)lost=true;else adds.add(i)});
+    picks[g].set(it.id,{v:it.v.findIndex(v=>same(v,o.v)),adds})})});
+  renderCats();
+  if(lost){S.time=null;menuMsg="療程或價錢剛有更新，請重新核對您的選擇。"}
+}
 function loadAvail(force){
   if(!API) return Promise.resolve(null);
   if(!force&&AV&&Date.now()-avAt<60000) return Promise.resolve(AV);
@@ -445,7 +489,8 @@ function loadAvail(force){
     if(!j.ok) throw new Error(j.error||"api");
     AV=j;avAt=Date.now();
     Object.assign(CONFIG,{openHour:j.open,closeHour:j.close,slotStep:j.step,bufferMin:j.buffer,leadMin:j.lead,holdHours:j.holdHours,daysAhead:j.daysAhead});
-    buildDays();renderPairInfo();return j;
+    useMenu(j.menu);
+    buildDays();renderPairInfo();if(menuMsg&&S.step>2)go(2);else if(S.step===2)renderSvc();else renderAside();return j;
   }).finally(()=>{avP=null});
   return avP;
 }
@@ -457,14 +502,14 @@ function renderPairInfo(){
   $("#pairDays").innerHTML=`<b>二人同行開放日子</b>${API&&!AV?"載入中…":L.length?L.map(d=>`${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`).join("、"):"暫未開放，請以 WhatsApp 查詢"}${API?"":'<div style="font-size:13px;margin-top:4px;color:var(--soft)">＊示範日子</div>'}`;
 }
 renderPairInfo();loadAvail().catch(()=>{});
-$("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.n=+b.dataset.n;S.g=0;S.day=null;S.time=null;
+$("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.n=+b.dataset.n;S.g=0;S.day=null;S.time=null;S.month=null;
   $("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#pairDays").classList.toggle("hidden",S.n!==2);$("#e1").textContent="";renderAside()});
 $("#n1").addEventListener("click",async()=>{if(!S.n){$("#e1").textContent="請選擇單人或二人同行";return}
   if(S.n===2&&API&&!AV){try{await loadAvail()}catch(e){$("#e1").textContent="未能連接預約系統，請稍後再試或以 WhatsApp 聯絡我們";return}}
   if(S.n===2&&!pairList().length){$("#e1").textContent="暫未開放二人同行日子，請以 WhatsApp 查詢";return}go(2)});
 
 /* 2 服務 */
-$("#cats").innerHTML=CONFIG.menu.map((g,i)=>`<a href="#g${i}">${esc(g.cat)}</a>`).join("");
+function renderCats(){$("#cats").innerHTML=CONFIG.menu.map((g,i)=>`<a href="#g${i}">${esc(g.cat)}</a>`).join("")}
 $("#cats").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth"})});
 const guestName=g=>g?"客B":"客A";
 function sel(g){return [...picks[g]].map(([id,p])=>{const it=ITEMS[id];const [min,price]=it.v[p.v];const adds=[...p.adds].map(i=>CONFIG.addons[i]);return {name:it.n,d:it.d,min,price:price+adds.reduce((a,x)=>a+x[1],0),base:price,adds,f:it.f,r:it.r}})}
@@ -472,6 +517,14 @@ const gMin=g=>sel(g).reduce((a,s)=>a+s.min,0), gPrice=g=>sel(g).reduce((a,s)=>a+
 const guests=()=>S.n===2?[0,1]:[0];
 const totMin=()=>Math.max(...guests().map(gMin)), totPrice=()=>guests().reduce((a,g)=>a+gPrice(g),0);
 function renderSvc(){
+  if(API&&!AV){   // 等後台療程同價錢到咗先顯示，避免客人見到舊價
+    $("#cats").innerHTML="";$("#svc").innerHTML='<p class="empty">正在載入療程…</p>';renderCart();
+    if(!avP)loadAvail().catch(()=>{});
+    avP&&avP.catch(()=>{if(S.step===2)$("#svc").innerHTML='<p class="empty">未能連接預約系統，請稍後再試，或以 WhatsApp 聯絡 4645 8586。</p>'});
+    return;
+  }
+  if(!$("#cats").innerHTML)renderCats();
+  if(menuMsg){$("#e2").textContent=menuMsg;menuMsg=""}
   $("#guest").classList.toggle("hidden",S.n!==2);
   if(S.n===2) $("#guest").innerHTML=[0,1].map(g=>`<button type="button" data-g="${g}" aria-pressed="${S.g===g}">${guestName(g)} <small>${picks[g].size?`· ${picks[g].size} 項`:""}</small></button>`).join("");
   const P=picks[S.g];
@@ -512,23 +565,41 @@ function slotsFor(d){const out=[],now=Date.now(),buf=CONFIG.bufferMin*6e4,len=to
     if(AV&&AV.busy.some(([b0,b1])=>!(S.hold&&b0===S.hold[0]&&b1===S.hold[1])&&s<b1+buf&&s+len+buf>b0))continue;
     out.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`)}
   return out}
+// 當日情況：many 大量、few 少量、full 約滿、rest 休息
+function dayState(d){
+  if(AV&&AV.closedDays.includes(ymd(d)))return"rest";
+  const n=slotsFor(d).length;if(!n)return"full";
+  const all=Math.floor(((CONFIG.closeHour-CONFIG.openHour)*60-totMin())/CONFIG.slotStep)+1;
+  return n/all>=CONFIG.fewRatio?"many":"few"}
+const ym=d=>d.getFullYear()*12+d.getMonth();
 const dayOpen=d=>(S.n!==2||pairDates().includes(ymd(d)))&&slotsFor(d).length>0;
 function renderDays(){
   if(API&&(!AV||Date.now()-avAt>60000)){
-    if(!AV){$("#days").innerHTML='<p class="empty">正在載入最新時段…</p>';$("#times").innerHTML=""}
+    if(!AV){$("#calTop").innerHTML="";$("#days").innerHTML='<p class="empty">正在載入最新時段…</p>';$("#times").innerHTML=""}
     loadAvail(true).then(renderDays).catch(()=>{if(!AV)$("#days").innerHTML='<p class="empty">未能連接預約系統，請稍後再試，或以 WhatsApp 聯絡 4645 8586。</p>'});
     if(!AV)return;
   }
-  const note=API?"灰色日子已滿或休息；即日預約須以 WhatsApp 查詢。選定時間後，下一步將即時為您保留時段。":"時段以本店 WhatsApp 確認為準。";
+  const note=API?"圓點顯示當日空檔多少；即日預約須以 WhatsApp 查詢。選定時間後，下一步將即時為您保留時段。":"時段以本店 WhatsApp 確認為準。";
   $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${pad(CONFIG.openHour)}:00 – ${pad(CONFIG.closeHour)}:00。`+note;
-  const list=S.n===2?days.filter(dayOpen):days;
   if(S.day&&!dayOpen(S.day)){S.day=null;S.time=null}
   if(S.day&&S.time&&!slotsFor(S.day).includes(S.time))S.time=null;
-  $("#days").innerHTML=list.length?list.map(d=>{const i=days.indexOf(d);return `<button type="button" data-i="${i}"${S.n!==2&&i===0?` style="--c:${d.getDay()+1}"`:""} aria-pressed="${!!S.day&&+S.day===+d}" ${dayOpen(d)?"":"disabled"}><small>${+d===+today?"今天":"星期"+WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${d.getMonth()+1}月</small></button>`}).join(""):`<p class="empty">暫未開放二人同行日子，請以 WhatsApp 4645 8586 查詢。</p>`;
+  const open=days.filter(dayOpen);
+  if(S.n===2&&!open.length){$("#calTop").innerHTML="";$("#days").innerHTML='<p class="empty">暫未開放二人同行日子，請以 WhatsApp 4645 8586 查詢。</p>';renderTimes();return}
+  const lo=ym(days[0]),hi=ym(days[days.length-1]);
+  if(S.month==null||S.month<lo||S.month>hi)S.month=ym(S.day||open[0]||days[0]);
+  const y=Math.floor(S.month/12),m=S.month%12,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();
+  $("#calTop").innerHTML=`<ul class="legend"><li><span class="dot"></span>大量空檔</li><li><span class="dot few"></span>少量空檔</li><li><span class="dot full"></span>約滿或休息</li></ul><div class="calh"><button type="button" data-mv="-1" aria-label="上個月" ${S.month>lo?"":"disabled"}>‹</button><b aria-live="polite">${y}年${m+1}月</b><button type="button" data-mv="1" aria-label="下個月" ${S.month<hi?"":"disabled"}>›</button></div>`;
+  const NAME={many:"大量空檔",few:"少量空檔",full:"約滿",rest:"休息"};let h=WD.map(w=>`<i>${w}</i>`).join("")+"<span></span>".repeat(first.getDay());
+  for(let k=1;k<=n;k++){const d=new Date(y,m,k),i=days.findIndex(x=>+x===+d),lab=`${m+1}月${k}日（星期${WD[d.getDay()]}）`;
+    if(i<=0||(S.n===2&&!pairDates().includes(ymd(d)))){h+=`<button type="button" class="out" disabled aria-label="${lab}，${i===0?"今天，請以 WhatsApp 查詢":"不可預約"}"><b>${k}</b>${i===0?"<small>今天</small>":""}</button>`;continue}
+    const s=dayState(d),off=s==="full"||s==="rest";
+    h+=`<button type="button" data-i="${i}" class="${off?"full":""}" aria-pressed="${!!S.day&&+S.day===+d}" aria-label="${lab}，${NAME[s]}" ${off?"disabled":""}><b>${k}</b>${off?`<small>${NAME[s]}</small>`:`<span class="dot ${s}"></span>`}</button>`}
+  $("#days").innerHTML=h;
   renderTimes();
 }
-function renderTimes(){$("#times").innerHTML=S.day?slotsFor(S.day).map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}</button>`).join(""):"";renderAside()}
-$("#days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.day=days[+b.dataset.i];S.time=null;renderDays();$("#e3").textContent=""});
+$("#calTop").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.month+=+b.dataset.mv;renderDays()});
+function renderTimes(){$("#dayT").classList.toggle("hidden",!S.day);if(S.day)$("#dayT").textContent=`${S.day.getMonth()+1}月${S.day.getDate()}日（星期${WD[S.day.getDay()]}）可選時間`;$("#times").innerHTML=S.day?slotsFor(S.day).map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===S.time}">${t}</button>`).join(""):"";renderAside()}
+$("#days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.day=days[+b.dataset.i];S.time=null;renderDays();$("#e3").textContent="";if(innerWidth<640)$("#dayT").scrollIntoView({behavior:"smooth",block:"center"})});
 $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.time=b.dataset.t;renderTimes();$("#e3").textContent=""});
 $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
 
@@ -640,7 +711,7 @@ function renderMsg(){
   $("#lead6").textContent=S.pkg?`已收到您的套票預約${S.bid?`（預約編號 ${S.bid}）`:""}。請按綠色按鈕以 WhatsApp 傳送確認訊息，我們核對套票後將回覆確認。`:API?`已為您保留時段（預約編號 ${S.bid}）。請按綠色按鈕以 WhatsApp 傳送確認訊息，並附上付款截圖；我們核對訂金後將回覆確認。`:"按綠色按鈕即可開啟 WhatsApp，訊息已預先填好。傳送後請附上付款截圖。";const m=buildMsg();$("#msg").textContent=m;$("#waBtn").href=`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}`;
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
-$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,bid:null,bidSig:null,hold:null,pkg:false});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
+$("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
 
 go(1);
 }
