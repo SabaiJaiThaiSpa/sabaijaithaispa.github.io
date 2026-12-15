@@ -40,7 +40,7 @@ header .meb{background:#f6ecdc;border-color:#f6ecdc;color:#3b2a20;font-weight:70
   <div class="wrap">
     <h1 class="sr">Sabai Jai Thai Spa 泰舒心 網上預約</h1>
     <div class="logo"><img src="SaBai%20Logo_v2_clear.png" alt="Sabai Jai Thai Spa"></div>
-    <p>泰舒心 · 網上預約　|　每日 11:00 – 20:00</p>
+    <p>泰舒心 · 網上預約　|　每日 <span id="hrs">11:00 – 20:00</span></p>
     <div class="hl"><a class="notice" href="https://wa.me/85246458586" target="_blank" rel="noopener">即日預約須WhatsApp查詢</a>
     <button type="button" class="notice meb" id="meBtn">👤 熟客登入</button></div>
   </div>
@@ -237,7 +237,7 @@ textarea{min-height:80px;resize:vertical}
     </form>
     <div class="terms">
       <b>按摩須知</b>
-      <ol>
+      <ol id="termsL">
         <li>本店按摩服務屬舒緩及保健性質，並非醫療或治療，不能取代專業醫療診斷或治療。</li>
         <li>按摩效果因人而異，視乎個人身體狀況。</li>
         <li>如懷孕、患有心臟病、高血壓、糖尿病、骨質疏鬆、皮膚病或傳染病、近期受傷或接受手術，或有其他健康問題，請於預約時告知本店；如有疑問，請先諮詢醫生。</li>
@@ -421,6 +421,7 @@ const CONFIG = {
     {key:"fps",    label:"FPS", link:"", qrText:"00020101021126360012hk.com.hkicl010301202091273243825204000053033445802HK5902NA6002HK6304483C", id:"127324382", idLabel:"FPS 識別碼", name:"Chu W*** M**", note:"請以網上銀行或電子錢包掃描 QR code，或輸入 FPS 識別碼轉帳"},
     {key:"alipay", label:"Alipay",  link:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", qrText:"https://render.alipay.com/p/yuyan/180020010001270667/landing/income.html?qrcode=https://qr.alipay.hk/281004010498Zkff6HrVL0cy58zTDOm8X6JS", linkLabel:"開啟 AlipayHK", id:"", note:"請以 AlipayHK 掃描 QR code 付款"}
   ],
+  // 連接到後台後，訂金同付款方法由後台提供（店主後台「設定」頁改），呢度只係示範模式用
   depositPerPerson: 100,                   // 每位訂金
   // 以下喺有後台時會由後台設定覆蓋
   openHour: 11, closeHour: 20,
@@ -512,6 +513,19 @@ function useMenu(m){
   renderCats();
   if(lost){S.time=null;menuMsg="療程或價錢剛有更新，請重新核對您的選擇。"}
 }
+const hhm=h=>`${pad(Math.floor(h))}:${h%1?"30":"00"}`;
+/* 訂金、付款方法、須知由後台提供（店主後台「設定」頁改） */
+function useSite(s){
+  $("#hrs").textContent=`${hhm(CONFIG.openHour)} – ${hhm(CONFIG.closeHour)}`;
+  if(!s)return;
+  const k=JSON.stringify(s);if(k===useSite.k)return;
+  if(S.step>=5&&useSite.k)return;          // 已去到付款，唔好中途改金額或者帳號
+  useSite.k=k;CONFIG.depositPerPerson=s.dep;
+  const lb=(CONFIG.payments[pmSel]||{}).label;
+  CONFIG.payments=s.pays.map(p=>({...PAY0.find(x=>x.label===p.k),label:p.k,link:p.link,qrText:p.qr,id:p.id,name:p.name}));
+  pmSel=Math.max(0,CONFIG.payments.findIndex(m=>m.label===lb));renderPmBtns();
+  const t=s.terms.map(x=>`<li>${esc(x)}</li>`).join("");if($("#termsL").innerHTML!==t){const old=[...$("#termsL").children].map(l=>l.textContent).join("|");$("#termsL").innerHTML=t;if(old!==s.terms.join("|"))$("#agree").checked=false}
+  $("#rNote").textContent=s.after}
 function loadAvail(force){
   if(!API) return Promise.resolve(null);
   if(!force&&AV&&Date.now()-avAt<60000) return Promise.resolve(AV);
@@ -520,7 +534,7 @@ function loadAvail(force){
     if(!j.ok) throw new Error(j.error||"api");
     AV=j;avAt=Date.now();
     Object.assign(CONFIG,{openHour:j.open,closeHour:j.close,slotStep:j.step,bufferMin:j.buffer,leadMin:j.lead,holdHours:j.holdHours,daysAhead:j.daysAhead});
-    useMenu(j.menu);
+    useMenu(j.menu);useSite(j.site);
     buildDays();renderPairInfo();if(menuMsg&&S.step>2)go(2);else if(S.step===2)renderSvc();else renderAside();return j;
   }).finally(()=>{avP=null});
   return avP;
@@ -611,7 +625,7 @@ function renderDays(){
     if(!AV)return;
   }
   const note=API?"圓點顯示當日空檔多少；即日預約須以 WhatsApp 查詢。選定時間後，下一步將即時為您保留時段。":"時段以本店 WhatsApp 確認為準。";
-  $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${pad(CONFIG.openHour)}:00 – ${pad(CONFIG.closeHour)}:00。`+note;
+  $("#hoursNote").textContent=S.n===2?"二人同行只限以下開放日子。"+note:`營業時間每日 ${hhm(CONFIG.openHour)} – ${hhm(CONFIG.closeHour)}。`+note;
   if(S.day&&!dayOpen(S.day)){S.day=null;S.time=null}
   if(S.day&&S.time&&!slotsFor(S.day).includes(S.time))S.time=null;
   const open=days.filter(dayOpen);
@@ -684,7 +698,8 @@ function msgSvcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "
 function svcText(){return guests().map(g=>(S.n===2?`【${guestName(g)}${g?" "+$("#nmB").value.trim():" "+$("#nm").value.trim()}】\n`:"")+sel(g).map(line).join("\n")).join("\n")}
 const suggestRef=()=>`${S.day.getDate()} ${MON[S.day.getMonth()]} ${$("#nm").value.trim()} ${phone().slice(-4)}`;
 let lastSuggest="",pmSel=0;
-$("#pm").innerHTML=CONFIG.payments.map((m,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${esc(m.label)}</button>`).join("");
+const PAY0=CONFIG.payments;
+function renderPmBtns(){$("#pm").innerHTML=CONFIG.payments.map((m,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===pmSel}">${esc(m.label)}</button>`).join("")}renderPmBtns();
 $("#pm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;pmSel=+b.dataset.i;renderPm()});
 function renderPm(){
   const m=CONFIG.payments[pmSel];
