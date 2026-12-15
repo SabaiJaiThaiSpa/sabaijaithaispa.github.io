@@ -33,13 +33,16 @@ header .logo img{position:absolute;width:137.73%;max-width:none;left:-19.08%;top
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header p{margin:0;color:#d9c6a8;font-size:15px}
 header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px solid #c2a36b;border-radius:999px;color:#f6ecdc;text-decoration:none;font-size:15px}
+header .hl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+header .meb{background:#f6ecdc;border-color:#f6ecdc;color:#3b2a20;font-weight:700;min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <header>
   <div class="wrap">
     <h1 class="sr">Sabai Jai Thai Spa 泰舒心 網上預約</h1>
     <div class="logo"><img src="SaBai%20Logo_v2_clear.png" alt="Sabai Jai Thai Spa"></div>
     <p>泰舒心 · 網上預約　|　每日 11:00 – 20:00</p>
-    <a class="notice" href="https://wa.me/85246458586" target="_blank" rel="noopener">即日預約須WhatsApp查詢</a>
+    <div class="hl"><a class="notice" href="https://wa.me/85246458586" target="_blank" rel="noopener">即日預約須WhatsApp查詢</a>
+    <button type="button" class="notice meb" id="meBtn">👤 熟客登入</button></div>
   </div>
 </header>
 
@@ -68,6 +71,30 @@ header .notice{display:inline-block;margin-top:2px;padding:6px 14px;border:1px s
 </style>
 <main class="wrap">
   <ol class="steps" id="steps"></ol>
+
+<style>
+main.me>.steps,main.me>[data-step],main.me>.aside{display:none!important}
+main.wrap.me>#me{grid-column:1/-1;margin-top:28px}
+#me h3{font-size:19px;margin:28px 0 10px}
+#me .narrow{max-width:440px}
+#me .btn{justify-content:center}
+#me .narrow .btn{width:100%;margin-top:12px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.mi{border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.mi .r{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mi b{font-size:17px}
+.mi p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.mi .s{color:var(--soft);font-size:14px}
+.mi .btn{min-height:44px;margin-top:auto;align-self:flex-start;padding:0 18px;font-size:15px}
+.mi .sp{height:6px}
+.mi .tag{flex:none;font-size:13px;margin:0;padding:2px 10px}
+.mi .left{font-size:26px;font-weight:700;color:var(--brown);line-height:1.2}
+.mi.dead{opacity:.6}
+.code{font-size:34px;font-weight:700;letter-spacing:.06em;color:var(--brown);margin:4px 0 14px}
+.ol{padding-inline-start:22px;margin:0 0 6px}.ol li{margin:6px 0}
+</style>
+  <!-- 熟客：登入、申請、我的紀錄 -->
+  <section class="card hidden" id="me" aria-live="polite"></section>
 
   <!-- 1 人數 -->
   <section class="card" data-step="1">
@@ -183,7 +210,7 @@ textarea{min-height:80px;resize:vertical}
   <!-- 4 資料 -->
   <section class="card hidden" data-step="4">
     <h2>填寫聯絡資料</h2>
-    <p class="lead">以便我們聯絡您及核對訂金。</p>
+    <p class="lead" id="lead4">以便我們聯絡您及核對訂金。</p>
     <form id="f4" novalidate>
       <div class="row2">
         <div><label for="nm">稱呼</label><input id="nm" autocomplete="name" placeholder="例：Jane / 陳小姐"></div>
@@ -203,8 +230,10 @@ textarea{min-height:80px;resize:vertical}
       <p class="hint">本店服務只限 18 歲或以上人士。</p>
       <div class="pkgbox">
         <label class="chk"><input type="checkbox" id="usePkg"> 🎫 我已購買套票，今次使用套票（毋須繳付訂金）</label>
+        <p class="hint hidden" id="pkgLeft" style="font-weight:700;color:var(--ink)"></p>
         <p class="hint">請填寫購買套票時登記的電話號碼。如需改期，請於 24 小時前以 WhatsApp 通知。</p>
       </div>
+      <label class="chk" style="margin-top:18px;font-weight:500"><input type="checkbox" id="keep" checked> 在此裝置記住我的資料，下次毋須重新填寫（共用裝置請取消勾選）</label>
     </form>
     <div class="terms">
       <b>按摩須知</b>
@@ -322,7 +351,8 @@ header{padding:18px 0}
 header .wrap{display:grid;grid-template-columns:auto 1fr auto;gap:24px;text-align:start}
 header .logo{width:112px}
 header p{font-size:17px}
-header .notice{margin:0;padding:9px 20px}
+header .notice{margin:0;padding:9px 20px;text-align:center}
+header .hl{flex-direction:column;align-items:stretch}
 main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 28px;align-items:start;align-content:start;flex:1;width:100%}
 .steps{grid-column:1/-1;margin-top:28px}
 .steps button{font-size:15px}
@@ -448,6 +478,7 @@ function renderSteps(){
 }
 $("#steps").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)go(+b.dataset.k)});
 function go(n){
+  closeMe();
   if(n===5&&S.pkg)n=4;
   S.step=n;
   document.querySelectorAll("[data-step]").forEach(s=>s.classList.toggle("hidden",+s.dataset.step!==n));
@@ -606,7 +637,8 @@ $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent=
 /* 4 資料 */
 const n4Label=()=>{$("#n4").textContent=$("#usePkg").checked?"提交套票預約":"前往繳付訂金"};
 $("#usePkg").addEventListener("change",n4Label);
-function prep4(){n4Label();$("#nmBwrap").classList.toggle("hidden",S.n!==2);$("#rNote").classList.toggle("hidden",!guests().some(g=>sel(g).some(s=>s.r)))}
+function prep4(){fillMe();const L=okPkgs().reduce((a,k)=>a+k.left-k.pend,0);$("#pkgLeft").classList.toggle("hidden",L<=0);$("#pkgLeft").textContent=`您的套票尚餘 ${L} 次可用。`;
+  $("#lead4").textContent=$("#nm").value&&$("#ph").value?"已為您填好上次的資料，請核對是否正確。":"以便我們聯絡您及核對訂金。";n4Label();$("#nmBwrap").classList.toggle("hidden",S.n!==2);$("#rNote").classList.toggle("hidden",!guests().some(g=>sel(g).some(s=>s.r)))}
 $("#f4").addEventListener("submit",e=>e.preventDefault());
 const phone=()=>$("#ph").value.replace(/\D/g,"");
 const phoneOk=()=>{const raw=$("#ph").value.trim(),d=phone();
@@ -634,7 +666,7 @@ $("#n4").addEventListener("click",async()=>{
   try{
     if(S.bid){await post({action:"cancel",id:S.bid,last4:S.bidLast4}).catch(()=>{});S.bid=null;S.hold=null;S.pkg=false}
     const j=await post(body);
-    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;avAt=0;go(S.pkg?6:5);return}
+    if(j.ok){const s0=+new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),...S.time.split(":").map(Number));S.hold=[s0,s0+totMin()*6e4];S.bid=j.id;S.bidSig=sig;S.bidLast4=phone().slice(-4);S.holdUntil=j.holdUntil;S.pkg=!!j.pkg;avAt=0;meAt=0;saveMe();go(S.pkg?6:5);return}
     if(j.error==="nopkg"){$("#e4").textContent="未能找到此電話號碼的有效套票。請確認電話號碼與購買套票時登記的相同，或取消勾選「使用套票」以一般方式預約；如有疑問請 WhatsApp 4645 8586。";return}
     const M={taken:"此時段剛被預約，請選擇其他時間。",pair:"當日暫未開放二人同行，請選擇其他日子。",past:"所選時間太接近現在，請選擇其他時間。",hours:"所選時間超出營業時間，請選擇其他時間。"};
     if(M[j.error]){await loadAvail(true).catch(()=>{});S.time=null;go(3);$("#e3").textContent=M[j.error];return}
@@ -712,6 +744,98 @@ function renderMsg(){
 }
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(buildMsg());$("#copy").textContent="已複製 ✓"}catch(e){$("#copy").textContent="請長按訊息複製"}setTimeout(()=>$("#copy").textContent="複製訊息",2000)});
 $("#again").addEventListener("click",()=>{picks.forEach(p=>p.clear());Object.assign(S,{n:0,g:0,day:null,time:null,month:null,bid:null,bidSig:null,hold:null,pkg:false});$("#usePkg").checked=false;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));$("#pairDays").classList.add("hidden");$("#ref").value="";go(1)});
+
+/* 熟客：登入憑證同上次填過嘅資料只放喺客人部機；預約紀錄同套票每次由後台讀 */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SYS="系統出現問題，請再試一次，或直接 WhatsApp 4645 8586。",NET="未能連接預約系統，請檢查網絡後再試，或直接 WhatsApp 4645 8586。";
+let TOK=LS.get("sbj_tok"),ME=null,meAt=0,meP=null,meAll=false;
+const FLD={nm:"name",ph:"phone",em:"email",sx:"sex",ag:"age"},filled={};
+function fillMe(){const a=LS.get("sbj_me")||{},b=ME&&!ME.wait?ME.me:{};
+  for(const id in FLD){const el=$("#"+id),v=(id==="ph"&&b.phone?telOf(b.phone):b[FLD[id]])||a[FLD[id]]||"";if(v&&(!el.value||el.value===filled[id])){el.value=v;filled[id]=el.value}}}
+function saveMe(){if(!$("#keep").checked){LS.set("sbj_me",null);return}const o={};for(const id in FLD)o[FLD[id]]=$("#"+id).value.trim();LS.set("sbj_me",o)}
+function forget(all){TOK=null;ME=null;LS.set("sbj_tok",null);if(all){LS.set("sbj_me",null);for(const id in FLD){const el=$("#"+id);if(el.value===filled[id])el.value="";delete filled[id]}}meLabel()}
+function meLabel(){$("#meBtn").textContent=ME&&!ME.wait?`👤 ${ME.me.name}`:TOK?"👤 我的紀錄":"👤 熟客登入"}
+const okPkgs=()=>ME&&!ME.wait?ME.pkgs.filter(k=>!k.old&&k.left-k.pend>0):[];
+/* 讀我的紀錄。回傳錯誤代號，冇錯就係空白 */
+function loadMe(force){
+  if(!API||!TOK)return Promise.resolve("auth");
+  if(!force&&ME&&Date.now()-meAt<60000)return Promise.resolve("");
+  if(meP)return meP;const tk=TOK;
+  meP=post({action:"me",token:tk}).then(j=>{if(tk!==TOK)return"auth";if(j.ok){ME=j;meAt=Date.now();meLabel();return""}if(j.error==="auth")forget();return j.error==="auth"?"auth":"sys"},()=>"net").finally(()=>{meP=null});
+  return meP}
+const meOpen=()=>$("main").classList.contains("me");
+function closeMe(){$("main").classList.remove("me");$("#me").classList.add("hidden")}
+function show(h){$("main").classList.add("me");$("#me").classList.remove("hidden");$("#me").innerHTML=h;window.scrollTo(0,0)}
+const back='<button type="button" class="btn" data-m="back">返回預約</button>';
+const pinIn=(id,l,ac)=>`<label for="${id}">${l}</label><input id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="${ac}" placeholder="6 位數字">`;
+async function openMe(force){
+  if(!TOK){vLogin();return}
+  const had=ME&&!force,at=meAt,draw=()=>ME.wait?vWait():vMe();
+  if(had)draw();else show('<h2>我的紀錄</h2><p class="lead">正在載入…</p>');
+  const er=await loadMe(force);if(!meOpen())return;
+  if(er==="auth"){vLogin("登入已失效，請重新登入。");return}
+  if(er){if(!had)show(`<h2>我的紀錄</h2><p class="err">${er==="net"?NET:SYS}</p><div class="nav">${back}<button type="button" class="btn main" data-m="retry">再試一次</button></div>`);return}
+  if(!had||meAt!==at){const y=scrollY;draw();if(had)scrollTo(0,y)}}
+const telOf=p=>p.length===8?p:"+"+p;   // 後台嘅外地號碼冇「+」
+function vLogin(msg){const a=LS.get("sbj_me")||{};
+  show(`<h2>熟客登入</h2><p class="lead">登入後自動填好資料，並可查看您的預約和套票。不登入亦可照常預約。</p><form class="narrow" id="fL" novalidate><label for="lP">電話</label><input id="lP" type="tel" inputmode="tel" autocomplete="username" value="${esc(a.phone||"")}" placeholder="例：9123 4567">${pinIn("lK","密碼","current-password")}<p class="err" id="eL">${esc(msg||"")}</p><button class="btn main" id="bL">登入</button><button type="button" class="btn" data-m="apply">第一次使用／忘記密碼</button></form><div class="nav">${back}</div>`);
+  $("#fL").onsubmit=async e=>{e.preventDefault();const ph=$("#lP").value.trim(),k=$("#lK").value,er=$("#eL"),b=$("#bL");
+    if(!telOk(ph)){er.textContent="請填寫正確的電話號碼";$("#lP").focus();return}if(!/^\d{6}$/.test(k)){er.textContent="密碼是 6 位數字";$("#lK").focus();return}
+    er.textContent="";b.disabled=true;b.textContent="登入中…";
+    try{const j=await post({action:"mlogin",phone:ph,pin:k});
+      if(j.ok){ME=null;TOK=j.token;LS.set("sbj_tok",TOK);meLabel();if(meOpen())openMe(true);return}
+      er.textContent=j.error==="bad"?"電話或密碼不正確。如未開通或忘記密碼，請按下方按鈕申請。":j.error==="lock"?"嘗試次數過多，請稍後再試。":SYS}
+    catch(x){er.textContent=NET}finally{b.disabled=false;b.textContent="登入"}}}
+function telOk(v){const d=v.replace(/\D/g,"");return v.startsWith("+")?d.startsWith("852")?/^852[4-9]\d{7}$/.test(d):/^\d{8,15}$/.test(d):/^[4-9]\d{7}$/.test(d)}
+function vApply(){const a=LS.get("sbj_me")||{},v=$("#lP")?$("#lP").value:a.phone||"";
+  show(`<h2>申請熟客登入</h2><p class="lead">第一次使用或忘記密碼，請在此設定 6 位數字密碼，然後以 WhatsApp 傳送申請。本店核對後即可登入，只需申請一次。</p><form class="narrow" id="fA" novalidate><label for="aN">稱呼</label><input id="aN" maxlength="40" autocomplete="name" value="${esc(a.name||"")}"><label for="aP">電話（WhatsApp）</label><input id="aP" type="tel" inputmode="tel" autocomplete="username" value="${esc(v)}" placeholder="例：9123 4567">${pinIn("aK","設定密碼","new-password")}${pinIn("aK2","再次輸入密碼","new-password")}<p class="hint">請勿使用銀行或其他服務的密碼。</p><p class="err" id="eA"></p><button class="btn main" id="bA">下一步</button></form><div class="nav"><button type="button" class="btn" data-m="login">返回登入</button></div>`);
+  $("#fA").onsubmit=async e=>{e.preventDefault();const n=$("#aN").value.trim(),ph=$("#aP").value.trim(),k=$("#aK").value,er=$("#eA"),b=$("#bA"),bad=(t,q)=>{er.textContent=t;$(q).focus()};
+    if(!n)return bad("請填寫稱呼","#aN");if(!telOk(ph))return bad("請填寫香港手機號碼（8 位數字）；外地號碼請加上國碼，例如 +86 138 0000 0000。","#aP");
+    if(!/^\d{6}$/.test(k))return bad("密碼必須是 6 位數字","#aK");if(k!==$("#aK2").value)return bad("兩次輸入的密碼不相同","#aK2");
+    er.textContent="";b.disabled=true;b.textContent="處理中…";
+    try{const j=await post({action:"mreq",name:n,phone:ph,pin:k});
+      if(j.ok){TOK=j.token;LS.set("sbj_tok",TOK);ME={ok:true,wait:true,code:j.code,name:n};meAt=Date.now();meLabel();if(meOpen())vWait();return}
+      er.textContent=j.error==="weak"?"這個密碼太容易被猜中，請避免順序、重複數字或電話號碼。":j.error==="many"?"申請次數過多，請直接 WhatsApp 4645 8586。":j.error==="bad"?"資料不正確，請檢查後再試。":SYS}
+    catch(x){er.textContent=NET}finally{b.disabled=false;b.textContent="下一步"}}}
+function vWait(note){const ph=telOf(TOK.split(".")[0]),m=["申請熟客登入：","",`🔑 申請編號：${ME.code}`,`👤 稱呼：${ME.name}`,`📱 登記電話：${ph}`,"","請幫我開通，謝謝！"].join("\n");
+  show(`<h2>最後一步：WhatsApp 確認</h2><p class="lead">請按綠色按鈕，以 WhatsApp 傳送申請。本店核對後便會開通。</p><p class="s">申請編號</p><p class="code">${esc(ME.code)}</p><ol class="ol"><li><b>請使用登記電話 ${esc(ph)} 的 WhatsApp 傳送</b>，否則我們無法核對。</li><li>開通後返回本頁，即會自動登入。</li></ol><div class="done-actions"><a class="btn wa" href="https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(m)}" target="_blank" rel="noopener">用 WhatsApp 傳送申請</a><button type="button" class="btn" data-m="retry">查看是否已開通</button></div><p class="err">${esc(note||"")}</p><div class="nav">${back}<button type="button" class="btn" data-m="restart">重新申請</button></div>`)}
+const ST={"待付訂金":"待付訂金","已付訂金（待核對）":"核對中","套票（待確認）":"核對中","已確認":"已確認"};
+const dOf=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const svcOf=s=>s.replace(/ ?\$\d+(?=\s|$)/gm,"");
+function vMe(){const p=ME.me.phone,H=meAll?ME.past:ME.past.slice(0,6);
+  show(`<h2>${esc(ME.me.name)}，您好</h2><p class="lead">登記電話：${esc(p.slice(0,-4).replace(/\d/g,"•"))} ${esc(p.slice(-4))}</p><button type="button" class="btn main" data-m="back">${S.step>1?"返回預約":"開始預約"}</button>
+  <h3>下次預約</h3>${ME.next.length?`<div class="mg">${ME.next.map(b=>`<div class="mi"><div class="r"><b>${fmtDate(dOf(b.d))}</b><span class="tag">${ST[b.st]||"核對中"}</span></div><p>${b.t0} – ${b.t1}${b.n===2?"　二人同行":""}</p><p class="s">${esc(svcOf(b.svc))}</p>${b.st==="待付訂金"?'<p class="s">如已繳付訂金，請以 WhatsApp 通知我們。</p>':""}</div>`).join("")}</div><p class="hint">如需改期，請於 24 小時前以 WhatsApp 通知。</p>`:'<p class="empty">暫時沒有預約</p>'}
+  <h3>我的套票</h3>${ME.pkgs.length?`<div class="mg">${ME.pkgs.map(k=>{const u=k.left-k.pend,dead=k.old||k.left<=0;return `<div class="mi ${dead?"dead":""}"><div class="r"><b>${esc(k.content||"套票")}</b>${k.shared?'<span class="tag">共用</span>':""}</div><p><span class="left">尚餘 ${k.left} 次</span><span class="s">　共 ${k.total} 次</span></p>${k.pend?`<p class="s">當中 ${k.pend} 次已預約，待確認</p>`:""}${k.exp?`<p class="s">${k.old?"已於":"有效期至"} ${k.exp.replace(/-/g,"/")}${k.old?" 到期":""}</p>`:""}${!dead&&u>0?'<span class="sp"></span><button type="button" class="btn" data-m="usepkg">用套票預約</button>':""}</div>`}).join("")}</div>`:'<p class="empty">沒有套票紀錄</p>'}
+  <h3>以往預約</h3>${H.length?`<div class="mg">${H.map((b,i)=>`<div class="mi"><b>${fmtDate(dOf(b.d))}</b><p class="s">${esc(svcOf(b.svc))}</p><span class="sp"></span><button type="button" class="btn" data-m="re" data-i="${i}">再次預約</button></div>`).join("")}</div>${ME.past.length>H.length?`<div class="nav"><button type="button" class="btn" data-m="all">顯示全部（${ME.past.length}）</button></div>`:""}`:'<p class="empty">暫時沒有紀錄</p>'}
+  <p class="hint">只顯示以此電話在新預約系統登記的紀錄，之前的預約未能顯示。</p><p class="err" id="eM"></p><div class="nav"><span></span><button type="button" class="btn" data-m="out">登出</button></div>`)}
+function setN(n){S.n=n;S.g=0;S.day=null;S.time=null;S.month=null;$("#who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n===n));$("#pairDays").classList.toggle("hidden",n!==2);$("#e1").textContent=""}
+/* 由以前嘅服務文字搵返而家選單入面同名、同時長嘅項目，價錢用而家嘅 */
+function rebook(b){let g=0,cur=null,lost=false;picks.forEach(p=>p.clear());
+  b.svc.split("\n").forEach(l=>{if(/^【客A/.test(l)){g=0;cur=null;return}if(/^【客B/.test(l)){g=1;cur=null;return}if(!l.trim()||/^[\s　]*（/.test(l))return;
+    const a=l.match(/^[\s　]*[+＋]\s*(.+?)(?:\s*\$\d+)?\s*$/);
+    if(a&&/^[\s　+＋]/.test(l)){const i=CONFIG.addons.findIndex(x=>x[0]===a[1]);if(cur&&i>=0&&!cur.no)cur.p.adds.add(i);else lost=true;return}
+    cur=null;const m=l.match(/^(.+?)（(\d+) 分鐘）(?:\s*\$\d+)?\s*$/),it=m&&ITEMS.find(x=>x.n===m[1].trim()),v=it?it.v.findIndex(x=>x[0]===+m[2]):-1;
+    if(v<0||picks[g].has(it.id)){lost=true;return}const p={v,adds:new Set()};picks[g].set(it.id,p);cur={p,no:it.noAdd}});
+  return lost}
+function fresh(){if(S.step===6)Object.assign(S,{bid:null,bidSig:null,hold:null,pkg:false})}   // 已完成嘅單唔可以俾新預約取消
+$("#meBtn").addEventListener("click",()=>meOpen()?go(S.step):openMe());
+$("#me").addEventListener("click",async e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=b.dataset.m;
+  if(m==="back")go(S.step);
+  else if(m==="apply")vApply();
+  else if(m==="login")vLogin();
+  else if(m==="restart"){forget();vApply()}
+  else if(m==="retry"){b.disabled=true;await openMe(true);if(ME&&ME.wait&&meOpen())vWait("暫未開通，請稍候。如已傳送 WhatsApp，我們核對後會盡快開通。")}
+  else if(m==="all"){const y=scrollY;meAll=true;vMe();scrollTo(0,y)}
+  else if(m==="out"){forget(true);$("#usePkg").checked=false;go(S.step)}
+  else if(m==="usepkg"){if(S.step===6)$("#again").click();$("#usePkg").checked=true;go(Math.min(S.step,4))}
+  else if(m==="re"){b.disabled=true;b.textContent="載入中…";const x=ME.past[+b.dataset.i];
+    try{await loadAvail()}catch(q){b.disabled=false;b.textContent="再次預約";$("#eM").textContent=NET;return}
+    if(!meOpen())return;
+    if(x.n===2&&!pairList().length){b.disabled=false;b.textContent="再次預約";$("#eM").textContent="暫未開放二人同行日子，請以 WhatsApp 查詢。";$("#eM").scrollIntoView({block:"center"});return}
+    fresh();$("#usePkg").checked=false;setN(x.n);$("#e2").textContent="";if(rebook(x))menuMsg="部分療程已有更新，請核對您的選擇。";go(2)}});
+/* 等緊批准嘅客人由 WhatsApp 返嚟，自動睇一次 */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&meOpen()&&ME&&ME.wait&&Date.now()-meAt>5000)loadMe(true).then(er=>{if(!er&&!ME.wait&&meOpen())vMe()})});
+if(!API)$("#meBtn").classList.add("hidden");else{meLabel();if(TOK)loadMe().then(()=>{if(S.step===4)prep4()})}
 
 go(1);
 }
