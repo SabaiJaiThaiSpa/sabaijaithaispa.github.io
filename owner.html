@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sabai Jai 店主</title>
+<meta name="apple-mobile-web-app-title" content="SBJ 店主">
+<link rel="apple-touch-icon" sizes="180x180" href="/owner-icon.png?v=2">
+<link rel="icon" type="image/png" href="/owner-icon.png?v=2">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#faf5ec;color:#3b2a20;font:16px/1.7 -apple-system,"PingFang HK","Noto Sans TC",sans-serif}
+main{max-width:360px;padding:24px;text-align:center}img{width:120px;height:120px;border-radius:26px}h1{font-size:20px;margin:16px 0 8px}
+ol{text-align:left;padding-left:22px}a{display:block;margin-top:20px;padding:13px;border-radius:12px;background:#3b2a20;color:#fff;text-decoration:none;font-weight:700}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<img src="/owner-icon.png?v=2" alt="">
+<div id="go"><h1>正在開啟店主後台…</h1></div>
+<div id="add" hidden><h1>加到手機桌面</h1>
+<ol><li>按 Safari 的分享按鈕（Android：Chrome 右上角 ⋮）</li><li>選「加入主畫面」（Android：「加到主畫面」）</li><li>如見到「以網頁 App 開啟」，請關閉</li><li>按「加入」</li></ol></div>
+<div id="bad" hidden><h1>連結不正確</h1><p>請在店主後台的「設定」頁按「加到手機桌面」，重新取得連結。</p></div>
+<a id="open" hidden>直接開啟店主後台</a>
+</main>
+<script>
+// 後台連結唔寫喺公開嘅檔案入面，由網址帶入；核對過先會轉去
+(async()=>{
+  const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),k=q.get("k")||"";
+  const h=/^[\w-]{20,120}$/.test(k)?[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(b=>b.toString(16).padStart(2,"0")).join(""):"";
+  if(h!=="939284722fc7c74fb35b4a44dc2a80febe1aa28b77a3a4878828ee3c78734b9f"){$("go").hidden=true;$("bad").hidden=false;return}
+  const url="https://script.google.com/macros/s/"+k+"/exec?page=admin";
+  $("open").href=url;$("open").hidden=false;
+  if(q.has("add")&&!navigator.standalone){$("go").hidden=true;$("add").hidden=false;history.replaceState(null,"","?k="+k);return}   // 加去桌面嘅網址冇 add，之後撳圖示就直接開後台
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
