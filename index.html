@@ -438,6 +438,9 @@ main.wrap{grid-template-columns:minmax(0,1fr) 224px;gap:0 18px}
 .revl button{align-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--brown);font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .revl .by{margin-top:auto;padding-top:6px;font-size:14px;color:var(--soft)}
 .revl .by b{color:var(--ink);font-weight:500}
+.revw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px;font-size:14px;color:var(--soft)}
+.revw .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.revw span{flex:1 1 220px}
 .revn{margin:8px 0 0;font-size:13px;color:var(--soft)}
 body:has(main.me) .rev,body:has(main.me) .revtop{display:none}
 </style>
@@ -446,6 +449,7 @@ body:has(main.me) .rev,body:has(main.me) .revtop{display:none}
   <div class="revh" id="revH"></div>
   <ul class="revl" id="revL" tabindex="0" aria-label="精選 Google 評論"></ul>
   <p class="revn">以上為精選評論，內容來自 Google，由客人自行發表。平均評分已計算全部評論。</p>
+  <div class="revw"><a class="btn" href="https://search.google.com/local/writereview?placeid=ChIJ77a22SkHBDQR81HE1YWoV_k" target="_blank" rel="noopener">撰寫 Google 評論</a><span>曾經光顧？歡迎分享您的真實體驗。需要登入 Google 帳戶。</span></div>
 </section>
 
 <style>
