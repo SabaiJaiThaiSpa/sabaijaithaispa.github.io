@@ -732,33 +732,50 @@ $("#times").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("#n3").addEventListener("click",()=>{if(!S.day||!S.time){$("#e3").textContent="請選擇日期及時間";return}go(4)});
 
 /* 4 資料 */
-/* 同 Code.gs 嗰份要一樣 */
-function pkgMatch(U, K) {
-  var t = U.map(function () { return 0; }), use = {}, saved = 0, short = false;
-  var at = function (k, g) { return k.cov.items.map(function (c) { for (var i = 0; i < U.length; i++) if (U[i].g === g && U[i].n === c[0] && U[i].m === c[1]) return i; return -1; }); };
-  var room = function (i) { return i < 0 ? 0 : U[i].q - t[i]; };
+/* 套票對療程。U：[{g 客人, n 療程, m 分鐘, q 次數, p 單價, d 說明}]；K：[{id, cov, avail}]，排先嘅先用；P：{"療程|分鐘": 單價}
+ * 推廣組合（說明寫「療程（50 分鐘）＋ 療程（30 分鐘）」）冇套票直接包嘅話，會拆開逐項對，組合價按單項價錢分
+ * t：每項包晒幾多次；cut：每項套票抵咗幾多錢
+ * 呢個功能喺 Code.gs、AdminPage.html 同網站 index.html 各有一份，三份要一樣 */
+function pkgMatch(U, K, P) {
   K = K.filter(function (k) { return k.cov && k.avail > 0; });
+  var E = [];
+  U.forEach(function (u, i) {
+    var direct = K.some(function (k) { return k.cov.items.some(function (c) { return c[0] === u.n && c[1] === u.m; }); }), parts = [];
+    String(u.d || '').split('＋').forEach(function (x) { var r = x.trim().match(/^(.+)（(\d+) 分鐘）$/); if (r) parts.push({ n: r[1].trim(), m: Number(r[2]), p: P ? P[r[1].trim() + '|' + r[2]] : null }); });
+    var sum = parts.reduce(function (a, x) { return a + (Number(x.p) || 0); }, 0), left = u.p;
+    if (direct || parts.length < 2 || sum <= 0 || parts.some(function (x) { return !(Number(x.p) > 0); })) { E.push({ g: u.g, n: u.n, m: u.m, q: u.q, p: u.p, i: i }); return; }
+    parts.forEach(function (x, j) { var p = j === parts.length - 1 ? left : Math.round(u.p * x.p / sum); left -= p; E.push({ g: u.g, n: x.n, m: x.m, q: u.q, p: p, i: i }); });
+  });
+  var t = E.map(function () { return 0; }), use = {}, short = false;
+  var room = function (j) { return j < 0 ? 0 : E[j].q - t[j]; };
+  var at = function (k, g) { return k.cov.items.map(function (c) { var f = -1; for (var j = 0; j < E.length; j++) if (E[j].g === g && E[j].n === c[0] && E[j].m === c[1]) { if (room(j) > 0) return j; if (f < 0) f = j; } return f; }); };
   K.forEach(function (k) {
     var av = k.avail;
     [0, 1].forEach(function (g) {
-      var ix = at(k, g);
-      (k.cov.all ? [ix] : ix.map(function (i) { return [i]; })).forEach(function (l) {
-        var x = Math.min.apply(null, l.map(room).concat(av)); if (x <= 0) return;
-        l.forEach(function (i) { t[i] += x; saved += x * U[i].p; });
-        av -= x; use[k.id] = (use[k.id] || 0) + x;
-      });
+      for (var more = true; more && av > 0;) {
+        more = false;
+        var ix = at(k, g);
+        (k.cov.all ? [ix] : ix.map(function (j) { return [j]; })).forEach(function (l) {
+          var x = Math.min.apply(null, l.map(room).concat(av)); if (x <= 0) return;
+          l.forEach(function (j) { t[j] += x; });
+          av -= x; use[k.id] = (use[k.id] || 0) + x; more = true;
+        });
+      }
     });
   });
   K.forEach(function (k) { [0, 1].forEach(function (g) { var r = at(k, g).map(room); if (k.cov.all ? Math.min.apply(null, r) > 0 : Math.max.apply(null, r) > 0) short = true; }); });
-  return { t: t, use: use, saved: saved, short: short };
+  var tu = U.map(function () { return Infinity; }), cut = U.map(function () { return 0; });
+  E.forEach(function (e, j) { tu[e.i] = Math.min(tu[e.i], t[j]); cut[e.i] += t[j] * e.p; });
+  return { t: tu, cut: cut, use: use, saved: cut.reduce(function (a, x) { return a + x; }, 0), short: short };
 }
-const pkgItems=()=>guests().flatMap(g=>sel(g).map(x=>({g,n:x.name,m:x.unitMin,q:x.qty,p:x.base/x.qty})));
+const pkgItems=()=>guests().flatMap(g=>sel(g).map(x=>({g,n:x.name,m:x.unitMin,q:x.qty,p:x.base/x.qty,d:x.d})));
+const pkgPrice=()=>{const P={};ITEMS.forEach(it=>it.v.forEach(([m,p])=>P[it.n+"|"+m]=p));return P};
 /* 已登入嘅熟客：預先計邊啲療程變 $0。未登入就提交後由後台計 */
 function pkgView(){const K=okPkgs().filter(k=>!k.exp||!S.day||k.exp>=ymd(S.day)).sort((a,b)=>(a.exp||"9")<(b.exp||"9")?-1:1);if(!K.length||!$("#ph").value||!ME||telOf(ME.me.phone).replace(/\D/g,"")!==phone())return null;
-  const U=pkgItems(),r=pkgMatch(U,K.map(k=>({id:k.id,cov:k.cov,avail:k.left-k.pend}))),n=Object.values(r.use).reduce((a,x)=>a+x,0);
+  const U=pkgItems(),r=pkgMatch(U,K.map(k=>({id:k.id,cov:k.cov,avail:k.left-k.pend})),pkgPrice()),n=Object.values(r.use).reduce((a,x)=>a+x,0);
   return {K,U,r,n,due:n?totPrice()-r.saved:null,old:!n&&K.some(k=>!k.cov)}}
 function pkgHint(){const on=$("#usePkg").checked,v=pkgView(),L=v?v.K.reduce((a,k)=>a+k.left-k.pend,0):0;let t="";
-  if(on&&v&&v.n)t=v.r.short?"套票剩餘次數不足以使用於所有療程，請減少數量，或取消勾選「使用套票」。":v.U.map((u,i)=>v.r.t[i]?`${u.n}（${dur(u.m)}）${u.q>1?" × "+u.q:""}：$0`:"").filter(Boolean).join("\n")+`\n扣套票 ${v.n} 次，現場應付 ${money(v.due)}`;
+  if(on&&v&&v.n)t=v.r.short?"套票剩餘次數不足以使用於所有療程，請減少數量，或取消勾選「使用套票」。":v.U.map((u,i)=>v.r.cut[i]?`${u.n}（${dur(u.m)}）${u.q>1?" × "+u.q:""}：${money(u.q*u.p-v.r.cut[i])}`:"").filter(Boolean).join("\n")+`\n扣套票 ${v.n} 次，現場應付 ${money(v.due)}`;
   else if(on&&v&&!v.old)t="您的套票不包括所選療程（療程及時長須相同）。請返回更改服務，或取消勾選「使用套票」。";
   else if(L>0)t=`您的套票尚餘 ${L} 次可用。`;
   $("#pkgLeft").classList.toggle("hidden",!t);$("#pkgLeft").textContent=t}
